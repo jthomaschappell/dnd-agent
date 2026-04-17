@@ -15,8 +15,10 @@ from dnd_agent_rag.paths import default_chroma_path, default_corpus_root, defaul
 logger = logging.getLogger(__name__)
 
 
-def stable_chunk_id(source: str, start_index: int, content: str) -> str:
-    payload = f"{source}\n{start_index}\n{content}".encode("utf-8")
+def stable_chunk_id(source: str, start_index: int, chunk_index: int, content: str) -> str:
+    # chunk_index disambiguates rare collisions where (source, start_index, content) repeats
+    # (duplicate corpus paths, splitter edge cases, identical spans in different splits).
+    payload = f"{source}\n{start_index}\n{chunk_index}\n{content}".encode("utf-8")
     return f"chunk_{hashlib.sha256(payload).hexdigest()}"
 
 
@@ -72,8 +74,9 @@ def ingest_corpus(
     metadatas: list[dict[str, str | int | float | bool]] = []
     for ch in chunks:
         start = int(ch.metadata.get("start_index", 0))
+        chunk_index = int(ch.metadata.get("chunk_index", 0))
         source = str(ch.metadata.get("source", ""))
-        cid = stable_chunk_id(source, start, ch.page_content)
+        cid = stable_chunk_id(source, start, chunk_index, ch.page_content)
         ids.append(cid)
         documents.append(ch.page_content)
         meta = _flatten_metadata(dict(ch.metadata))

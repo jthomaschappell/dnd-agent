@@ -81,10 +81,11 @@ def chunk_documents(
     for doc in documents:
         spans: list[tuple[int, str]] = doc.metadata.get("_heading_spans", [])  # type: ignore[assignment]
         splits = splitter.split_documents([doc])
-        for ch in splits:
+        for chunk_index, ch in enumerate(splits):
             meta = dict(ch.metadata)
             start = int(meta.get("start_index", 0))
             meta["section"] = section_for_start_index(start, spans)
+            meta["chunk_index"] = chunk_index
             meta.pop("_heading_spans", None)
             out.append(Document(page_content=ch.page_content, metadata=meta))
     return out

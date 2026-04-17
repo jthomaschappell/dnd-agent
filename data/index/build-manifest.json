@@ -1,0 +1,12 @@
+{
+  "build_id": "1b517587-e543-456e-8d78-aad13e76b5de",
+  "built_at_utc": "2026-04-17T22:51:42.205038+00:00",
+  "chunk_count": 7400,
+  "chunk_overlap": 64,
+  "chunk_size": 512,
+  "corpus_fingerprint_sha256": "a5062bf01574919682cf4710d534dc2f03e8afe718651c9e35d67b6c963f6f56",
+  "embedding_api_base": "https://openrouter.ai/api/v1",
+  "embedding_dimensions": 1536,
+  "embedding_model": "openai/text-embedding-3-small",
+  "git_commit": "7e4668d3f001b6d84f03044dfab29b9060cfb0a5"
+}
