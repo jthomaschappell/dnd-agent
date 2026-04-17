@@ -13,25 +13,41 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-## 2. OpenAI API key (required for ingest + retrieval)
+## 2. OpenRouter API key (embeddings; required for ingest + retrieval)
 
-1. Sign in to the OpenAI platform in your browser (account creation and billing are **human** steps).
-2. Create an API key in the OpenAI dashboard.
-3. Copy `.env.example` to `.env` in the repository root (this file is gitignored):
+This project calls **OpenAI-compatible `/v1/embeddings`** through **OpenRouter** by default (`https://openrouter.ai/api/v1`), using the embedding model `openai/text-embedding-3-small` (1536 dimensions). Chat models such as GPT-5.4 are **not** used on the RAG path.
+
+1. Sign in to [OpenRouter](https://openrouter.ai/) in your browser and create an API key (billing / limits are **human** steps on their side).
+2. Copy `.env.example` to `.env` in the repository root (this file is gitignored):
 
 ```bash
 cp .env.example .env
 ```
 
-4. Edit `.env` and set:
+3. Edit `.env` and set at minimum:
 
 ```bash
-OPENAI_API_KEY=sk-...your-real-key...
+OPENROUTER_API_KEY=sk-or-v1-...your-real-key...
+```
+
+4. Optional OpenRouter headers (recommended by OpenRouter for attribution in their dashboard):
+
+```bash
+OPENROUTER_HTTP_REFERER=https://github.com/yourusername/dnd-agent
+OPENROUTER_APP_TITLE=dnd-agent-rag
 ```
 
 5. Never commit `.env` or paste secrets into issues, PRs, or chat logs.
 
-**CI (optional):** If you run `pytest` with `-m integration` in GitHub Actions (or similar), add `OPENAI_API_KEY` as a repository secret and load it into the job environment. This repository does not assume CI has network access or spend enabled.
+### Overrides (advanced)
+
+- **`EMBEDDING_API_BASE`**: Override the embeddings base URL (default when using `OPENROUTER_API_KEY` is `https://openrouter.ai/api/v1`).
+- **`EMBEDDING_MODEL`**: Override the embedding model id (defaults to `openai/text-embedding-3-small` when using OpenRouter).
+- **Direct OpenAI embeddings** (no OpenRouter): set `OPENAI_API_KEY` and **do not** set `OPENROUTER_API_KEY`. Leave `EMBEDDING_API_BASE` unset so the OpenAI client uses the default `https://api.openai.com/v1`. The default model id becomes `text-embedding-3-small`.
+
+If you change embedding provider, model, dimensions, or base URL, **delete `data/index/chroma/` and rebuild** so vectors stay in one consistent embedding space.
+
+**CI (optional):** If you run `pytest` with `-m integration` in GitHub Actions (or similar), add `OPENROUTER_API_KEY` as a repository secret and load it into the job environment. This repository does not assume CI has network access or spend enabled.
 
 ## 3. SRD corpus provenance (already vendored)
 

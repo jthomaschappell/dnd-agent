@@ -1,5 +1,5 @@
 # Golden retrieval expectations (substring / source checks).
-# Full retrieval checks run under pytest marker `integration` with a built index + OPENAI_API_KEY.
+# Full retrieval checks run under pytest marker `integration` with a built index + OPENROUTER_API_KEY (or OPENAI_API_KEY).
 - query: "blinded condition what happens"
   must_contain_substring: "blinded"
   must_match_source_regex: "corpus/srd/.+\\.md"

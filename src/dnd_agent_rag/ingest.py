@@ -39,8 +39,8 @@ def ingest_corpus(
     manifest_path: Path | None = None,
     batch_size: int = 96,
 ) -> dict[str, Any]:
-    if not os.environ.get("OPENAI_API_KEY"):
-        msg = "OPENAI_API_KEY is not set. See HUMAN_SETUP.md"
+    if not chroma_store.embedding_credentials_configured():
+        msg = "OPENROUTER_API_KEY (recommended) or OPENAI_API_KEY must be set. See HUMAN_SETUP.md"
         raise RuntimeError(msg)
 
     root = repo_root()
@@ -88,14 +88,16 @@ def ingest_corpus(
             metadatas=metadatas[i : i + batch_size],
         )
 
+    api_base = chroma_store.resolve_embedding_api_base()
     return write_build_manifest(
         manifest_path=manifest_path,
         repo_root=root,
         corpus_fingerprint=fingerprint,
-        embedding_model=constants.EMBEDDING_MODEL,
+        embedding_model=chroma_store.resolve_embedding_model(),
         embedding_dimensions=constants.EMBEDDING_DIMENSIONS,
         chunk_size=constants.CHUNK_SIZE,
         chunk_overlap=constants.CHUNK_OVERLAP,
         chunk_count=len(chunks),
         build_id=build_id,
+        embedding_api_base=api_base,
     )

@@ -31,8 +31,8 @@ def test_golden_queries_against_index() -> None:
 
     from dnd_agent_rag.retrieve import retrieve
 
-    if not os.environ.get("OPENAI_API_KEY"):
-        pytest.skip("OPENAI_API_KEY not set")
+    if not (os.environ.get("OPENROUTER_API_KEY") or os.environ.get("OPENAI_API_KEY")):
+        pytest.skip("OPENROUTER_API_KEY or OPENAI_API_KEY not set")
 
     cases = _load_cases()
     for c in cases:

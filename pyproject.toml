@@ -25,5 +25,5 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-  "integration: calls OpenAI + Chroma (requires OPENAI_API_KEY and built index)",
+  "integration: calls embedding API + Chroma (requires OPENROUTER_API_KEY or OPENAI_API_KEY and built index)",
 ]

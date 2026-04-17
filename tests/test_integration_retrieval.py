@@ -18,8 +18,8 @@ def _index_dir_populated() -> bool:
 
 @pytest.mark.integration
 def test_known_srd_heading_phrase_in_top_k() -> None:
-    if not os.environ.get("OPENAI_API_KEY"):
-        pytest.skip("OPENAI_API_KEY not set (see HUMAN_SETUP.md)")
+    if not (os.environ.get("OPENROUTER_API_KEY") or os.environ.get("OPENAI_API_KEY")):
+        pytest.skip("OPENROUTER_API_KEY or OPENAI_API_KEY not set (see HUMAN_SETUP.md)")
     if not _index_dir_populated():
         pytest.skip("Chroma index not built yet; run: python -m dnd_agent_rag.cli rebuild")
 
@@ -33,8 +33,8 @@ def test_known_srd_heading_phrase_in_top_k() -> None:
 
 @pytest.mark.integration
 def test_retrieve_is_deterministic_for_fixed_index() -> None:
-    if not os.environ.get("OPENAI_API_KEY"):
-        pytest.skip("OPENAI_API_KEY not set")
+    if not (os.environ.get("OPENROUTER_API_KEY") or os.environ.get("OPENAI_API_KEY")):
+        pytest.skip("OPENROUTER_API_KEY or OPENAI_API_KEY not set")
     if not _index_dir_populated():
         pytest.skip("Chroma index not built yet")
 

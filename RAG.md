@@ -1,6 +1,6 @@
 # RAG index (Sprint 1)
 
-Complete **[HUMAN_SETUP.md](HUMAN_SETUP.md)** first (OpenAI key + local `.env`).
+Complete **[HUMAN_SETUP.md](HUMAN_SETUP.md)** first (**OpenRouter** key + local `.env`).
 
 ## Install
 
@@ -12,7 +12,7 @@ pip install -e ".[dev]"
 
 ## Rebuild the Chroma index
 
-From the repository root (with `.venv` activated and `OPENAI_API_KEY` loaded from `.env`):
+From the repository root (with `.venv` activated and `OPENROUTER_API_KEY` loaded from `.env`):
 
 ```bash
 python -m dnd_agent_rag.cli rebuild
@@ -27,7 +27,7 @@ python scripts/rebuild_index.py
 Outputs:
 
 - Persisted index: `data/index/chroma/` (gitignored)
-- Build manifest: `data/index/build-manifest.json` (embedding model, dimensions, chunk params, corpus fingerprint, `build_id`)
+- Build manifest: `data/index/build-manifest.json` (embedding model, dimensions, optional `embedding_api_base`, chunk params, corpus fingerprint, `build_id`)
 
 Optional corpus override:
 
@@ -49,19 +49,19 @@ Default `k` is **4** (overridable).
 
 ## Tests
 
-Fast tests (no OpenAI, no index required):
+Fast tests (no network, no index required):
 
 ```bash
 pytest -q
 ```
 
-Integration tests (require `OPENAI_API_KEY` and a built index):
+Integration tests (require `OPENROUTER_API_KEY` or `OPENAI_API_KEY`, plus a built index):
 
 ```bash
 pytest -q -m integration
 ```
 
-**CI recommendation:** run the default `pytest -q` job without secrets; keep `-m integration` for manual pre-release checks unless you configure `OPENAI_API_KEY` in CI.
+**CI recommendation:** run the default `pytest -q` job without secrets; keep `-m integration` for manual pre-release checks unless you configure `OPENROUTER_API_KEY` (or `OPENAI_API_KEY` for direct OpenAI) in CI.
 
 ## Manual QA (Sprint 1)
 
