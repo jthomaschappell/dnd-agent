@@ -21,10 +21,17 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.3,<9", "PyYAML>=6.0.1,<7"]
+dev = [
+  "pytest>=8.3,<9",
+  "PyYAML>=6.0.1,<7",
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.32,<1",
+]
+web = ["fastapi>=0.115,<1", "uvicorn[standard]>=0.32,<1"]
 
 [project.scripts]
 dm-chat = "dnd_agent_agent.cli:main"
+dm-web = "dnd_agent_agent.dm_web:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

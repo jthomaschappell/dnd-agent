@@ -10,11 +10,12 @@ from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 
 from dnd_agent_rag.paths import repo_root
 from dnd_agent_agent.agent_factory import build_agent
-from dnd_agent_agent.game_state import GameStateStore, compact_state_slice
+from dnd_agent_agent.game_state import GameStateStore
+from dnd_agent_agent.turn_input import build_turn_input
 
 
 def _configure_logging(verbose: bool) -> None:
@@ -60,13 +61,12 @@ def run_turn(
     inject_state_slice: bool,
     state_store: GameStateStore,
 ) -> None:
-    cfg = {"configurable": {"thread_id": thread_id}}
-    messages: list[BaseMessage] = []
-    if inject_state_slice:
-        line = compact_state_slice(state_store.get_or_create(thread_id))
-        messages.append(SystemMessage(content=line))
-    messages.append(HumanMessage(content=text))
-    inp = {"messages": messages}
+    inp, cfg = build_turn_input(
+        text,
+        thread_id=thread_id,
+        inject_state_slice=inject_state_slice,
+        state_store=state_store,
+    )
     log = logging.getLogger("dnd_agent_agent.trace")
 
     if verbose:

@@ -1,0 +1,185 @@
+"""Local FastAPI server: SSE chat stream + game state JSON (Ledger UI)."""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+from collections.abc import Iterator
+from typing import Annotated, Any
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage, ToolMessage
+from pydantic import BaseModel, Field
+
+from dnd_agent_rag.paths import repo_root
+from dnd_agent_agent.agent_factory import build_agent
+from dnd_agent_agent.game_state import GameStateStore
+from dnd_agent_agent.turn_input import build_turn_input
+
+log = logging.getLogger(__name__)
+
+_DEFAULT_ORIGINS = (
+    "http://127.0.0.1:3000",
+    "http://localhost:3000",
+)
+
+
+def _cors_origins() -> list[str]:
+    raw = os.environ.get("DM_WEB_CORS_ORIGINS", "")
+    if raw.strip():
+        return [o.strip() for o in raw.split(",") if o.strip()]
+    return list(_DEFAULT_ORIGINS)
+
+
+def _message_text_delta(msg: BaseMessage) -> str:
+    content = getattr(msg, "content", None)
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict):
+                if block.get("type") == "text" and isinstance(block.get("text"), str):
+                    parts.append(block["text"])
+        return "".join(parts)
+    return ""
+
+
+def _final_assistant_text(messages: list[BaseMessage]) -> str:
+    for m in reversed(messages):
+        if not isinstance(m, AIMessage):
+            continue
+        if getattr(m, "tool_calls", None):
+            continue
+        t = _message_text_delta(m)
+        if t.strip():
+            return t
+    return ""
+
+
+def _iter_stream_chunks(agent: Any, inp: dict[str, Any], cfg: dict[str, Any]) -> Iterator[Any]:
+    yield from agent.stream(inp, cfg, stream_mode="messages")
+
+
+def _normalize_stream_event(chunk: Any) -> BaseMessage | None:
+    """LangGraph ``stream_mode='messages'`` yields ``(ns, 'messages', (msg, meta))``."""
+    if not isinstance(chunk, tuple) or len(chunk) < 3:
+        return None
+    if chunk[1] != "messages":
+        return None
+    payload = chunk[2]
+    if not isinstance(payload, tuple) or not payload:
+        return None
+    msg = payload[0]
+    return msg if isinstance(msg, BaseMessage) else None
+
+
+def sse_line(obj: dict[str, Any]) -> str:
+    return f"data: {json.dumps(obj, ensure_ascii=False)}\n\n"
+
+
+def iter_chat_sse_events(
+    agent: Any,
+    inp: dict[str, Any],
+    cfg: dict[str, Any],
+) -> Iterator[str]:
+    emitted_any = False
+    try:
+        for raw in _iter_stream_chunks(agent, inp, cfg):
+            msg = _normalize_stream_event(raw)
+            if msg is None:
+                continue
+            if isinstance(msg, ToolMessage):
+                continue
+            if isinstance(msg, (AIMessage, AIMessageChunk)):
+                delta = _message_text_delta(msg)
+                if delta:
+                    emitted_any = True
+                    yield sse_line({"type": "token", "text": delta})
+    except Exception as e:
+        log.exception("chat stream failed")
+        yield sse_line({"type": "error", "message": str(e)})
+        return
+
+    if not emitted_any:
+        try:
+            out = agent.invoke(inp, cfg)
+            msgs = out.get("messages", [])
+            tail = _final_assistant_text(msgs)
+            if tail:
+                yield sse_line({"type": "token", "text": tail})
+        except Exception as e:
+            log.exception("chat invoke fallback failed")
+            yield sse_line({"type": "error", "message": str(e)})
+            return
+
+    yield sse_line({"type": "done"})
+
+
+class ChatStreamBody(BaseModel):
+    thread_id: str = Field(..., min_length=1)
+    message: str = Field(..., min_length=1)
+    inject_state_slice: bool = False
+
+
+def create_app(*, state_store: GameStateStore | None = None) -> FastAPI:
+    load_dotenv(repo_root() / ".env")
+    store = state_store if state_store is not None else GameStateStore()
+    agent: Any = None
+
+    def get_agent() -> Any:
+        nonlocal agent
+        if agent is None:
+            agent = build_agent(state_store=store)
+        return agent
+
+    app = FastAPI(title="dnd-agent Ledger API", version="0.1.0")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_cors_origins(),
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.get("/v1/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/v1/state")
+    def get_state(thread_id: Annotated[str, Query(min_length=1)]) -> dict[str, Any]:
+        return store.export_payload(thread_id)
+
+    @app.post("/v1/chat/stream")
+    def chat_stream(body: ChatStreamBody) -> StreamingResponse:
+        inp, cfg = build_turn_input(
+            body.message.strip(),
+            thread_id=body.thread_id.strip(),
+            inject_state_slice=body.inject_state_slice,
+            state_store=store,
+        )
+        a = get_agent()
+
+        def gen() -> Iterator[str]:
+            yield from iter_chat_sse_events(a, inp, cfg)
+
+        return StreamingResponse(
+            gen(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no",
+            },
+        )
+
+    return app
+
+
+app = create_app()

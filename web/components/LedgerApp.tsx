@@ -1,0 +1,256 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+
+import { useLedgerChat } from "@/hooks/useLedgerChat";
+
+const NAV = [
+  { id: "narration", label: "Narration" },
+  { id: "tactics", label: "Tactics" },
+  { id: "bestiary", label: "Bestiary" },
+  { id: "grimoire", label: "Grimoire" },
+] as const;
+
+export default function LedgerApp() {
+  const { threadId, messages, streaming, error, send } = useLedgerChat();
+  const [draft, setDraft] = useState("");
+  const [activeNav, setActiveNav] = useState<string>("narration");
+
+  const submit = () => {
+    if (!draft.trim() || streaming || !threadId) return;
+    const t = draft;
+    setDraft("");
+    void send(t);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      submit();
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen bg-[var(--color-surface-lowest)] text-[var(--color-on-surface)]">
+      <aside className="flex w-[220px] shrink-0 flex-col bg-[var(--color-surface-container-low)] px-4 py-6">
+        <h1 className="font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight text-[var(--color-on-surface)]">
+          The Ledger
+        </h1>
+        <p className="mt-2 text-sm text-[var(--color-tertiary)]">Shadow Over Phandalin</p>
+        <p className="text-xs text-[var(--color-muted)]">Session 24: The Ritual</p>
+
+        <nav className="mt-8 flex flex-col gap-1" aria-label="Primary">
+          {NAV.map((item) => {
+            const active = activeNav === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveNav(item.id)}
+                className={`relative flex items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm transition-colors ${
+                  active
+                    ? "bg-[var(--color-surface-container-high)] text-[var(--color-primary-soft)]"
+                    : "text-[var(--color-muted)] hover:bg-[var(--color-surface-container)] hover:text-[var(--color-on-surface)]"
+                }`}
+                aria-current={active ? "page" : undefined}
+              >
+                {active && (
+                  <span
+                    className="absolute right-0 top-1 bottom-1 w-1 rounded-l bg-[var(--color-primary)]"
+                    aria-hidden
+                  />
+                )}
+                <span className="font-medium">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="mt-auto space-y-4 pt-8">
+          <button
+            type="button"
+            className="btn-primary-ledger relative flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-semibold"
+          >
+            <span aria-hidden>▶</span>
+            Roll Initiative
+          </button>
+          <button
+            type="button"
+            className="flex w-full items-center gap-2 px-2 py-2 text-xs text-[var(--color-muted)] hover:text-[var(--color-on-surface)]"
+          >
+            <span aria-hidden>≡</span>
+            Quick Notes
+          </button>
+        </div>
+      </aside>
+
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-0 h-56 overflow-hidden relative">
+          <Image
+            src="/ledger-bg.png"
+            alt=""
+            fill
+            className="object-cover opacity-[0.35]"
+            priority
+            sizes="100vw"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[var(--color-surface-lowest)] via-transparent to-[var(--color-surface-lowest)]" />
+        </div>
+
+        <header className="relative z-10 flex items-center justify-end gap-6 px-8 py-4">
+          <nav className="hidden items-center gap-4 md:flex" aria-label="Top">
+            {NAV.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveNav(item.id)}
+                className={`text-sm font-medium ${
+                  activeNav === item.id
+                    ? "text-[var(--color-primary-soft)]"
+                    : "text-[var(--color-muted)] hover:text-[var(--color-on-surface)]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+          <div className="flex items-center gap-3 text-[var(--color-muted)]">
+            <span className="text-lg" aria-hidden>
+              ⧉
+            </span>
+            <span className="text-lg" aria-hidden>
+              ⚙
+            </span>
+            <span
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-surface-container-high)] text-xs"
+              aria-label="Profile"
+            >
+              VC
+            </span>
+          </div>
+        </header>
+
+        <main className="relative z-10 flex flex-1 flex-col px-6 pb-8 md:px-10">
+          <div className="mb-6">
+            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-[var(--color-tertiary)]">
+              Current location
+            </p>
+            <h2 className="mt-1 max-w-3xl font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight md:text-4xl">
+              The Ossuary of Veils
+            </h2>
+          </div>
+
+          <div className="glass-ledger flex flex-1 flex-col rounded-lg bg-[color-mix(in_srgb,var(--color-surface-container-high)_88%,transparent)] p-4 md:p-6">
+            <div className="min-h-[280px] flex-1 space-y-6 overflow-y-auto pr-1">
+              {messages.length === 0 ? (
+                <div className="space-y-3">
+                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.15em] text-[var(--color-tertiary)]">
+                    Dungeon Master
+                  </p>
+                  <p className="max-w-3xl font-[family-name:var(--font-display)] text-base italic leading-relaxed text-[var(--color-muted)]">
+                    The ossuary breathes — cold stone, snuffed candles, and a circle chalked
+                    thin as lies. Your torch paints ribs on the ceiling; somewhere, water
+                    ticks like a metronome counting down to something hungry.
+                  </p>
+                  <p className="text-sm text-[var(--color-muted)]">
+                    Whisper your next move below to continue the tale.
+                  </p>
+                </div>
+              ) : (
+                messages.map((m) =>
+                  m.role === "user" ? (
+                    <div key={m.id} className="flex justify-end">
+                      <div className="max-w-[min(100%,36rem)] rounded-lg bg-[var(--color-primary-container)] px-4 py-3 text-[var(--color-on-primary-container)] shadow-[0_12px_32px_rgba(142,22,22,0.1)]">
+                        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.15em] text-[var(--color-tertiary-soft)]">
+                          Valerius
+                        </p>
+                        <p className="mt-1 text-sm leading-relaxed">{m.text}</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div key={m.id} className="space-y-2">
+                      <p className="text-[0.65rem] font-semibold uppercase tracking-[0.15em] text-[var(--color-tertiary)]">
+                        Dungeon Master
+                      </p>
+                      <p className="max-w-3xl font-[family-name:var(--font-display)] text-base italic leading-relaxed text-[var(--color-on-surface)]">
+                        {m.text || (streaming ? "…" : "")}
+                      </p>
+                    </div>
+                  ),
+                )
+              )}
+            </div>
+
+            {error ? (
+              <p className="mt-3 text-sm text-[var(--color-primary-soft)]" role="alert">
+                {error}
+              </p>
+            ) : null}
+
+            <div className="mt-6 flex items-end gap-2 rounded-md">
+              <textarea
+                className="input-ledger min-h-[52px] flex-1 resize-none px-4 py-3 text-sm leading-relaxed placeholder:text-[var(--color-muted)]"
+                placeholder="Whisper your next move..."
+                rows={2}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={onKeyDown}
+                disabled={streaming || !threadId}
+                aria-label="Message to the Dungeon Master"
+              />
+              <button
+                type="button"
+                onClick={() => submit()}
+                disabled={streaming || !draft.trim() || !threadId}
+                className="btn-primary-ledger flex h-12 w-12 shrink-0 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="Send"
+              >
+                <span className="text-lg" aria-hidden>
+                  →
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            <div className="flex gap-3 rounded-lg bg-[var(--color-surface-container-low)] p-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-[var(--color-primary)] text-sm text-[var(--color-on-primary-container)]">
+                ⚀
+              </div>
+              <div>
+                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">
+                  Tactical maneuver
+                </p>
+                <p className="mt-1 text-sm font-medium text-[var(--color-on-surface)]">
+                  Roll Initiative
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3 rounded-lg bg-[var(--color-surface-container-low)] p-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-[var(--color-tertiary)] text-sm text-[var(--color-surface-lowest)]">
+                ☠
+              </div>
+              <div>
+                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">
+                  Combat engagement
+                </p>
+                <p className="mt-1 text-sm font-medium text-[var(--color-on-surface)]">
+                  Spawn Encounter
+                </p>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <button
+          type="button"
+          className="fixed bottom-8 right-8 z-20 flex h-12 w-12 items-center justify-center rounded-md bg-[var(--color-primary)] text-xl text-[var(--color-on-primary-container)] shadow-[0_12px_32px_rgba(142,22,22,0.25)]"
+          aria-label="Quick action"
+        >
+          ⚡
+        </button>
+      </div>
+    </div>
+  );
+}
