@@ -49,7 +49,7 @@ curl -N -X POST http://127.0.0.1:8765/v1/chat/stream \
 ## 7. End-to-end chat in the UI
 
 - Type a short message and send (button or Enter).
-- **Expect:** Your line appears as Valerius (right bubble); assistant text streams into the DM block; no permanent error banner on success.
+- **Expect:** Your line appears as Aldric (right bubble); assistant text streams into the DM block; no permanent error banner on success.
 - Ask for a reply that uses markdown (for example: *Give me a short bulleted list with **bold** labels*).
 - **Expect:** `**bold**` renders as bold (not literal asterisks); bullets render as a list when the model puts each item on its own line; the whole DM bubble is not forced italic unless the model uses emphasis.
 

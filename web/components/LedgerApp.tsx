@@ -18,13 +18,19 @@ const NAV = [
   { id: "corpus", label: "Corpus" },
 ] as const;
 
+const QUICK_NOTES_STORAGE_KEY = "ledger-quick-notes";
+
 export default function LedgerApp() {
   const { threadId, messages, streaming, activeToolRuns, error, send, reset } = useLedgerChat();
   const [draft, setDraft] = useState("");
   const [activeNav, setActiveNav] = useState<string>("narration");
   const [corpusHubSearch, setCorpusHubSearch] = useState("");
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [quickNotesOpen, setQuickNotesOpen] = useState(false);
+  const [quickNotes, setQuickNotes] = useState("");
+  const [quickNotesHydrated, setQuickNotesHydrated] = useState(false);
   const transcriptRef = useRef<HTMLDivElement>(null);
+  const quickNotesTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     const el = transcriptRef.current;
@@ -39,13 +45,42 @@ export default function LedgerApp() {
   }, [messages, streaming, activeToolRuns]);
 
   useEffect(() => {
-    if (!resetConfirmOpen) return;
+    try {
+      const raw = localStorage.getItem(QUICK_NOTES_STORAGE_KEY);
+      if (raw !== null) setQuickNotes(raw);
+    } catch {
+      /* ignore */
+    }
+    setQuickNotesHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!quickNotesHydrated) return;
+    try {
+      localStorage.setItem(QUICK_NOTES_STORAGE_KEY, quickNotes);
+    } catch {
+      /* ignore */
+    }
+  }, [quickNotes, quickNotesHydrated]);
+
+  useEffect(() => {
+    if (!quickNotesOpen) return;
+    const id = window.requestAnimationFrame(() => {
+      quickNotesTextareaRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [quickNotesOpen]);
+
+  useEffect(() => {
+    if (!resetConfirmOpen && !quickNotesOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setResetConfirmOpen(false);
+      if (e.key !== "Escape") return;
+      if (resetConfirmOpen) setResetConfirmOpen(false);
+      else setQuickNotesOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [resetConfirmOpen]);
+  }, [resetConfirmOpen, quickNotesOpen]);
 
   const submit = () => {
     if (!draft.trim() || streaming || !threadId) return;
@@ -100,7 +135,14 @@ export default function LedgerApp() {
         <div className="mt-auto space-y-4 pt-8">
           <button
             type="button"
-            className="flex w-full items-center gap-2 px-2 py-2 text-xs text-[var(--color-muted)] hover:text-[var(--color-on-surface)]"
+            onClick={() => setQuickNotesOpen(true)}
+            className={`flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-xs transition-colors ${
+              quickNotesOpen
+                ? "bg-[var(--color-surface-container-high)] text-[var(--color-primary-soft)]"
+                : "text-[var(--color-muted)] hover:bg-[var(--color-surface-container)] hover:text-[var(--color-on-surface)]"
+            }`}
+            aria-expanded={quickNotesOpen}
+            aria-controls="ledger-quick-notes-panel"
           >
             <span aria-hidden>≡</span>
             Quick Notes
@@ -108,7 +150,14 @@ export default function LedgerApp() {
         </div>
       </aside>
 
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-surface-lowest)]">
+        {activeNav === "narration" ? (
+          <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
+            <div className="absolute inset-0 scale-[1.08] bg-[url('/ledger-chat-backdrop.jpg')] bg-cover bg-center opacity-[0.24] saturate-[0.75] contrast-[1.05]" />
+            <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--color-surface-lowest)_76%,transparent)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_70%_at_50%_35%,transparent_0%,color-mix(in_srgb,var(--color-surface-lowest)_45%,transparent)_100%)]" />
+          </div>
+        ) : null}
         {activeNav === "corpus" ? (
           <header className="relative z-10 flex min-w-0 shrink-0 flex-col gap-3 px-6 py-4 md:flex-row md:items-center md:gap-4 md:px-8">
             <div className="flex min-w-0 w-full items-center gap-3 md:flex-1 md:justify-center">
@@ -246,7 +295,7 @@ export default function LedgerApp() {
                         <div key={m.id} className="flex justify-end">
                           <div className="max-w-[min(100%,36rem)] rounded-lg bg-[var(--color-primary-container)] px-4 py-3 text-[var(--color-on-primary-container)] shadow-[0_12px_32px_rgba(142,22,22,0.1)]">
                             <p className="text-[0.65rem] font-semibold uppercase tracking-[0.15em] text-[var(--color-tertiary-soft)]">
-                              Valerius
+                              Aldric
                             </p>
                             <p className="mt-1 text-sm leading-relaxed">{m.text}</p>
                           </div>
@@ -332,6 +381,52 @@ export default function LedgerApp() {
             </div>
           )}
         </main>
+
+        {quickNotesOpen ? (
+          <div className="fixed inset-0 z-40" role="presentation">
+            <button
+              type="button"
+              className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
+              aria-label="Close quick notes"
+              onClick={() => setQuickNotesOpen(false)}
+            />
+            <div
+              id="ledger-quick-notes-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="ledger-quick-notes-title"
+              className="glass-ledger absolute left-[220px] top-0 flex h-svh w-[min(20rem,calc(100vw-220px))] min-w-0 flex-col border-r border-[color-mix(in_srgb,var(--color-outline-variant)_70%,transparent)] bg-[color-mix(in_srgb,var(--color-surface-container-high)_92%,transparent)] p-5 shadow-[12px_0_48px_rgba(0,0,0,0.28)]"
+            >
+              <div className="mb-4 flex shrink-0 items-start justify-between gap-3">
+                <h2
+                  id="ledger-quick-notes-title"
+                  className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--color-on-surface)]"
+                >
+                  Quick Notes
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setQuickNotesOpen(false)}
+                  className="rounded-md px-2 py-1 text-sm text-[var(--color-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--color-surface-container)_80%,transparent)] hover:text-[var(--color-on-surface)]"
+                  aria-label="Close"
+                >
+                  ✕
+                </button>
+              </div>
+              <textarea
+                ref={quickNotesTextareaRef}
+                className="input-ledger ledger-scroll min-h-0 flex-1 resize-none rounded-md px-3 py-3 text-sm leading-relaxed placeholder:text-[var(--color-muted)]"
+                placeholder="Scratch initiative, loot, NPC names…"
+                value={quickNotes}
+                onChange={(e) => setQuickNotes(e.target.value)}
+                aria-label="Quick notes scratch pad"
+              />
+              <p className="mt-3 shrink-0 text-[0.65rem] text-[var(--color-muted)]">
+                Saved in this browser only.
+              </p>
+            </div>
+          </div>
+        ) : null}
 
         {resetConfirmOpen ? (
           <div

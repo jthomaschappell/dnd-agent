@@ -11,4 +11,5 @@ The documents below live in this folder for demos, planning, and onboarding.
 | Document | Description |
 |----------|-------------|
 | [Product requirements (PRD)](prd.md) | Draft product spec: goals, non-negotiables (LangChain, calculator, Tavily, RAG, custom tools), functional requirements for state, combat, dice, and narration. |
+| [Design system](DESIGN.md) | "The Alchemist's Ledger": UI creative direction, color and surface hierarchy, typography, motion, and component patterns for the agent's interface. |
 | [Demo script](demo.md) | Human-readable live demo walkthrough: narrator vs. player lines, example tool traces, and presenter notes (~8–10 minutes). |
