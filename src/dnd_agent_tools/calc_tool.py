@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import ast
 import json
+import logging
 import operator as op
 from typing import Any
 
 from langchain_core.tools import ToolException, tool
+
+logger = logging.getLogger(__name__)
 
 MAX_EXPRESSION_LEN = 512
 
@@ -125,7 +128,20 @@ def safe_eval_expression(expression: str) -> str:
 
 def _calculator_impl(expression: str) -> str:
     """Evaluate safe arithmetic: numbers, + - * /, parentheses, decimals. No variables or functions."""
-    return safe_eval_expression(expression)
+    raw = expression.strip() if isinstance(expression, str) else ""
+    out = safe_eval_expression(expression)
+    logger.info(
+        "%s",
+        json.dumps(
+            {
+                "event": "agent.calculator",
+                "expression_preview": raw[:200],
+                "expression_chars": len(raw),
+            },
+            ensure_ascii=False,
+        ),
+    )
+    return out
 
 
 calculator = tool("calculator", _calculator_impl)

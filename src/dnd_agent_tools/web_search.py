@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import time
 from dataclasses import dataclass
@@ -11,6 +12,8 @@ from typing import Any, Sequence
 import tavily.errors as tavily_errors
 from langchain_core.tools import ToolException, tool
 from tavily import TavilyClient
+
+logger = logging.getLogger(__name__)
 
 SearchDepth = str
 
@@ -119,6 +122,19 @@ def create_web_search_tool(
             if not isinstance(raw, dict):
                 raise ToolException("Tavily returned an unexpected response shape.")
             normalized = normalize_results(raw)
-            return json.dumps({"query": q, "results": normalized})
+            payload = json.dumps({"query": q, "results": normalized})
+            logger.info(
+                "%s",
+                json.dumps(
+                    {
+                        "event": "agent.web_search",
+                        "query": q[:300],
+                        "result_rows": len(normalized),
+                        "return_chars": len(payload),
+                    },
+                    ensure_ascii=False,
+                ),
+            )
+            return payload
 
     return tool("web_search", _run_search)

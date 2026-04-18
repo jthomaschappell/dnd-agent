@@ -22,6 +22,22 @@ from dnd_agent_agent.turn_input import build_turn_input
 
 log = logging.getLogger(__name__)
 
+
+def _preview(text: str, max_chars: int = 200) -> str:
+    t = text.replace("\n", "\\n")
+    if len(t) <= max_chars:
+        return t
+    return t[: max_chars - 3] + "..."
+
+
+def _raw_chunk_hint(raw: Any) -> str:
+    if not isinstance(raw, tuple) or not raw:
+        return repr(type(raw).__name__)
+    kind = raw[1] if len(raw) > 1 else "?"
+    ns = raw[0]
+    ns_s = repr(ns) if len(repr(ns)) <= 120 else repr(ns)[:117] + "..."
+    return f"tuple len={len(raw)} [0]={ns_s} [1]={kind!r}"
+
 _DEFAULT_ORIGINS = (
     "http://127.0.0.1:3000",
     "http://localhost:3000",
@@ -109,14 +125,27 @@ def iter_chat_sse_events(
 ) -> Iterator[str]:
     emitted_any = False
     announced_tool_ids: set[str] = set()
+    tid = ""
+    if isinstance(cfg.get("configurable"), dict):
+        tid = str(cfg["configurable"].get("thread_id") or "")
+    log.info("chat_sse stream_begin thread_id=%r", tid)
     try:
         for raw in _iter_stream_chunks(agent, inp, cfg):
             msg = _normalize_stream_event(raw)
             if msg is None:
+                log.debug("chat_sse skip_chunk %s", _raw_chunk_hint(raw))
                 continue
             if isinstance(msg, ToolMessage):
                 name = getattr(msg, "name", None) or "tool"
                 tcid = getattr(msg, "tool_call_id", "") or ""
+                body = str(getattr(msg, "content", "") or "")
+                log.info(
+                    "chat_sse tool_end name=%s tool_call_id=%s return_chars=%d preview=%r",
+                    name,
+                    tcid,
+                    len(body),
+                    _preview(body, 240),
+                )
                 yield sse_line(
                     {"type": "tool", "phase": "end", "name": str(name), "tool_call_id": tcid}
                 )
@@ -126,6 +155,7 @@ def iter_chat_sse_events(
                     if call_id in announced_tool_ids:
                         continue
                     announced_tool_ids.add(call_id)
+                    log.info("chat_sse tool_start name=%s tool_call_id=%s", tool_name, call_id)
                     yield sse_line(
                         {
                             "type": "tool",
@@ -137,6 +167,11 @@ def iter_chat_sse_events(
                 delta = _message_text_delta(msg)
                 if delta:
                     emitted_any = True
+                    log.info(
+                        "chat_sse token_chars=%d preview=%r",
+                        len(delta),
+                        _preview(delta, 220),
+                    )
                     yield sse_line({"type": "token", "text": delta})
     except Exception as e:
         log.exception("chat stream failed")
@@ -144,17 +179,24 @@ def iter_chat_sse_events(
         return
 
     if not emitted_any:
+        log.info("chat_sse no_stream_tokens invoking_agent_fallback thread_id=%r", tid)
         try:
             out = agent.invoke(inp, cfg)
             msgs = out.get("messages", [])
             tail = _final_assistant_text(msgs)
             if tail:
+                log.info(
+                    "chat_sse fallback_token_chars=%d preview=%r",
+                    len(tail),
+                    _preview(tail, 220),
+                )
                 yield sse_line({"type": "token", "text": tail})
         except Exception as e:
             log.exception("chat invoke fallback failed")
             yield sse_line({"type": "error", "message": str(e)})
             return
 
+    log.info("chat_sse stream_done thread_id=%r emitted_stream_tokens=%s", tid, emitted_any)
     yield sse_line({"type": "done"})
 
 
@@ -194,9 +236,17 @@ def create_app(*, state_store: GameStateStore | None = None) -> FastAPI:
 
     @app.post("/v1/chat/stream")
     def chat_stream(body: ChatStreamBody) -> StreamingResponse:
+        msg = body.message.strip()
+        tid = body.thread_id.strip()
+        log.info(
+            "POST /v1/chat/stream thread_id=%r message_chars=%d inject_state_slice=%s",
+            tid,
+            len(msg),
+            body.inject_state_slice,
+        )
         inp, cfg = build_turn_input(
-            body.message.strip(),
-            thread_id=body.thread_id.strip(),
+            msg,
+            thread_id=tid,
             inject_state_slice=body.inject_state_slice,
             state_store=store,
         )

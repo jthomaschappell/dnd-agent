@@ -56,7 +56,15 @@ def build_game_state_tools(store: GameStateStore) -> list[Any]:
         """
         tid = thread_id_from_runtime(runtime)
         gs = store.get_or_create(tid)
-        return serialize_game_state(gs)
+        payload = serialize_game_state(gs)
+        logger.info(
+            "%s",
+            json.dumps(
+                {"event": "agent.get_game_state", "thread_id": tid, "return_chars": len(payload)},
+                ensure_ascii=False,
+            ),
+        )
+        return payload
 
     @tool
     def update_game_state(path: str, value: str, runtime: ToolRuntime) -> str:

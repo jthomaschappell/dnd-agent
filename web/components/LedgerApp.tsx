@@ -32,8 +32,8 @@ export default function LedgerApp() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[var(--color-surface-lowest)] text-[var(--color-on-surface)]">
-      <aside className="flex w-[220px] shrink-0 flex-col bg-[var(--color-surface-container-low)] px-4 py-6">
+    <div className="flex h-screen min-h-0 overflow-hidden bg-[var(--color-surface-lowest)] text-[var(--color-on-surface)]">
+      <aside className="flex h-full min-h-0 w-[220px] shrink-0 flex-col overflow-y-auto bg-[var(--color-surface-container-low)] px-4 py-6">
         <h1 className="font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight text-[var(--color-on-surface)]">
           The Ledger
         </h1>
@@ -78,8 +78,8 @@ export default function LedgerApp() {
         </div>
       </aside>
 
-      <div className="relative flex min-w-0 flex-1 flex-col">
-        <header className="relative z-10 flex items-center justify-end gap-6 px-8 py-4">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="relative z-10 flex shrink-0 items-center justify-end gap-6 px-8 py-4">
           <nav className="hidden items-center gap-4 md:flex" aria-label="Top">
             {NAV.map((item) => (
               <button
@@ -112,8 +112,8 @@ export default function LedgerApp() {
           </div>
         </header>
 
-        <main className="relative z-10 flex flex-1 flex-col px-6 pb-8 md:px-10">
-          <div className="mb-6">
+        <main className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-8 md:px-10">
+          <div className="mb-6 shrink-0">
             <p className="text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-[var(--color-tertiary)]">
               Current location
             </p>
@@ -122,8 +122,8 @@ export default function LedgerApp() {
             </h2>
           </div>
 
-          <div className="glass-ledger flex flex-1 flex-col rounded-lg bg-[color-mix(in_srgb,var(--color-surface-container-high)_88%,transparent)] p-4 md:p-6">
-            <div className="min-h-[280px] flex-1 space-y-6 overflow-y-auto pr-1">
+          <div className="glass-ledger flex min-h-0 flex-1 flex-col rounded-lg bg-[color-mix(in_srgb,var(--color-surface-container-high)_88%,transparent)] p-4 md:p-6">
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain pr-1 [scrollbar-gutter:stable]">
               {messages.length === 0 ? (
                 <div className="space-y-3">
                   <p className="text-[0.65rem] font-semibold uppercase tracking-[0.15em] text-[var(--color-tertiary)]">
@@ -170,7 +170,7 @@ export default function LedgerApp() {
               </p>
             ) : null}
 
-            <div className="mt-6 flex items-end gap-2 rounded-md">
+            <div className="mt-6 flex shrink-0 items-end gap-2 rounded-md">
               <textarea
                 className="input-ledger min-h-[52px] flex-1 resize-none px-4 py-3 text-sm leading-relaxed placeholder:text-[var(--color-muted)]"
                 placeholder="Whisper your next move..."
@@ -195,7 +195,7 @@ export default function LedgerApp() {
             </div>
           </div>
 
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <div className="mt-6 grid shrink-0 gap-4 md:grid-cols-2">
             <div className="flex gap-3 rounded-lg bg-[var(--color-surface-container-low)] p-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-[var(--color-primary)] text-sm text-[var(--color-on-primary-container)]">
                 ⚀
