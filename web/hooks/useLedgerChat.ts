@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { streamChat } from "@/lib/chatSse";
-import { getOrCreateThreadId } from "@/lib/threadId";
+import { getOrCreateThreadId, resetStoredThreadId } from "@/lib/threadId";
 
 export type ChatMessage =
   | { id: string; role: "user"; text: string }
   | { id: string; role: "assistant"; text: string }
-  | { id: string; role: "tool"; toolName: string };
+  | { id: string; role: "tool"; toolName: string; count: number };
 
 function apiBase(): string {
   return (
@@ -55,6 +55,8 @@ export function useLedgerChat() {
       ]);
       setStreaming(true);
 
+      const processedToolEndIds = new Set<string>();
+
       try {
         await streamChat(
           apiBase(),
@@ -81,16 +83,35 @@ export function useLedgerChat() {
                 });
               } else {
                 setActiveToolRuns((runs) => runs.filter((r) => r.toolCallId !== tcid));
-                const toolRowId = `tool:${tcid}`;
+                if (processedToolEndIds.has(tcid)) return;
+                processedToolEndIds.add(tcid);
                 setMessages((m) => {
                   const asstIdx = m.findIndex((x) => x.id === asstId);
                   if (asstIdx < 0) return m;
-                  if (m.some((x) => x.id === toolRowId)) return m;
                   const next = [...m];
+                  let mergeIdx = -1;
+                  for (let i = asstIdx - 1; i >= 0; i--) {
+                    const row = next[i];
+                    if (row.role !== "tool") break;
+                    if (row.toolName === ev.name) {
+                      mergeIdx = i;
+                      break;
+                    }
+                  }
+                  if (mergeIdx >= 0) {
+                    const row = next[mergeIdx];
+                    if (row.role === "tool") {
+                      next[mergeIdx] = { ...row, count: row.count + 1 };
+                    }
+                    return next;
+                  }
+                  const batchId = `tool-batch:${asstId}:${ev.name}`;
+                  if (next.some((x) => x.id === batchId)) return m;
                   next.splice(asstIdx, 0, {
-                    id: toolRowId,
+                    id: batchId,
                     role: "tool",
                     toolName: ev.name,
+                    count: 1,
                   });
                   return next;
                 });
@@ -111,5 +132,15 @@ export function useLedgerChat() {
     [threadId, streaming],
   );
 
-  return { threadId, messages, streaming, activeToolRuns, error, send };
+  const reset = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setStreaming(false);
+    setActiveToolRuns([]);
+    setMessages([]);
+    setError(null);
+    setThreadId(resetStoredThreadId());
+  }, []);
+
+  return { threadId, messages, streaming, activeToolRuns, error, send, reset };
 }

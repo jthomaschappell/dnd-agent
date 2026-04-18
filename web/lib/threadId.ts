@@ -11,3 +11,12 @@ export function getOrCreateThreadId(): string {
   }
   return id;
 }
+
+/** New id for a fresh server thread; replaces the value in session storage. */
+export function resetStoredThreadId(): string {
+  const id = crypto.randomUUID();
+  if (typeof window !== "undefined") {
+    sessionStorage.setItem(STORAGE_KEY, id);
+  }
+  return id;
+}

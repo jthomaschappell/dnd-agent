@@ -50,6 +50,8 @@ curl -N -X POST http://127.0.0.1:8765/v1/chat/stream \
 
 - Type a short message and send (button or Enter).
 - **Expect:** Your line appears as Valerius (right bubble); assistant text streams into the DM block; no permanent error banner on success.
+- Ask for a reply that uses markdown (for example: *Give me a short bulleted list with **bold** labels*).
+- **Expect:** `**bold**` renders as bold (not literal asterisks); bullets render as a list when the model puts each item on its own line; the whole DM bubble is not forced italic unless the model uses emphasis.
 
 ## 8. Streaming, busy indicator, and disabled state
 
@@ -70,5 +72,12 @@ curl -N -X POST http://127.0.0.1:8765/v1/chat/stream \
 
 ## 11. Decorative controls (no backend yet)
 
-- **Roll Initiative**, **Quick Notes**, bottom-right **Quick action** (⚡), and the two lower cards (**Roll Initiative** / **Spawn Encounter**) are present for layout only.
-- **Expect:** Clicking them does not break the page; chat still works afterward.
+- **Quick Notes** in the sidebar is present for layout only.
+- **Expect:** Clicking it does not break the page; chat still works afterward.
+
+## 12. Reset conversation
+
+- Send at least one message so the transcript is non-empty. Click **Reset** at the top-right of the glass chat panel.
+- **Expect:** A modal asks for confirmation; **Cancel** closes it with no change.
+- Open again, choose **Reset**.
+- **Expect:** Transcript returns to the empty-state DM copy; `sessionStorage` key `ledger-thread-id` holds a new UUID; the next message behaves like a brand-new thread (no prior in-thread memory on the server).

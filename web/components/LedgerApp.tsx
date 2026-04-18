@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { LedgerBusyIndicator } from "@/components/LedgerBusyIndicator";
 import { useLedgerChat } from "@/hooks/useLedgerChat";
@@ -19,9 +19,19 @@ const NAV = [
 ] as const;
 
 export default function LedgerApp() {
-  const { threadId, messages, streaming, activeToolRuns, error, send } = useLedgerChat();
+  const { threadId, messages, streaming, activeToolRuns, error, send, reset } = useLedgerChat();
   const [draft, setDraft] = useState("");
   const [activeNav, setActiveNav] = useState<string>("narration");
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    if (!resetConfirmOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setResetConfirmOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [resetConfirmOpen]);
 
   const submit = () => {
     if (!draft.trim() || streaming || !threadId) return;
@@ -129,6 +139,16 @@ export default function LedgerApp() {
           </div>
 
           <div className="glass-ledger flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-[color-mix(in_srgb,var(--color-surface-container-high)_88%,transparent)] p-4 md:p-6">
+            <div className="mb-3 flex shrink-0 items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setResetConfirmOpen(true)}
+                className="rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--color-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--color-surface-container)_70%,transparent)] hover:text-[var(--color-on-surface)]"
+                aria-haspopup="dialog"
+              >
+                Reset
+              </button>
+            </div>
             <div className="ledger-scroll min-h-0 flex-1 space-y-6 overflow-y-auto pr-1">
               {messages.length === 0 ? (
                 <div className="space-y-3">
@@ -156,7 +176,16 @@ export default function LedgerApp() {
                       </div>
                     </div>
                   ) : m.role === "tool" ? (
-                    <div key={m.id} className="flex justify-start py-0.5" role="log" aria-label={`Tool used: ${m.toolName}`}>
+                    <div
+                      key={m.id}
+                      className="flex justify-start py-0.5"
+                      role="log"
+                      aria-label={
+                        m.count > 1
+                          ? `Tool used: ${m.toolName}, ${m.count} times`
+                          : `Tool used: ${m.toolName}`
+                      }
+                    >
                       <div className="inline-flex max-w-full items-center gap-2 rounded-md border border-[color-mix(in_srgb,var(--color-outline-variant)_80%,transparent)] bg-[color-mix(in_srgb,var(--color-surface-container)_55%,transparent)] px-2.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
                         <span className="shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[var(--color-tertiary)]">
                           Tool
@@ -164,6 +193,14 @@ export default function LedgerApp() {
                         <span className="truncate text-[0.75rem] text-[var(--color-on-surface)]">
                           {formatToolLabel(m.toolName)}
                         </span>
+                        {m.count > 1 ? (
+                          <span
+                            className="shrink-0 rounded bg-[color-mix(in_srgb,var(--color-tertiary)_18%,transparent)] px-1.5 py-0.5 text-[0.65rem] font-semibold tabular-nums text-[var(--color-tertiary)]"
+                            aria-hidden
+                          >
+                            ×{m.count}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   ) : (
@@ -249,6 +286,56 @@ export default function LedgerApp() {
         >
           ⚡
         </button>
+
+        {resetConfirmOpen ? (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            role="presentation"
+          >
+            <button
+              type="button"
+              className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
+              aria-label="Dismiss"
+              onClick={() => setResetConfirmOpen(false)}
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="ledger-reset-title"
+              className="relative z-10 w-full max-w-md rounded-lg border border-[color-mix(in_srgb,var(--color-outline-variant)_70%,transparent)] bg-[var(--color-surface-container-high)] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.35)]"
+            >
+              <h2
+                id="ledger-reset-title"
+                className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--color-on-surface)]"
+              >
+                Reset conversation?
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-[var(--color-muted)]">
+                Are you sure you want to reset? This clears the transcript and starts a new session
+                thread. The Dungeon Master will not remember earlier messages in this tab.
+              </p>
+              <div className="mt-6 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setResetConfirmOpen(false)}
+                  className="rounded-md px-4 py-2 text-sm font-medium text-[var(--color-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--color-surface-container)_80%,transparent)] hover:text-[var(--color-on-surface)]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    reset();
+                    setResetConfirmOpen(false);
+                  }}
+                  className="rounded-md bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-[var(--color-on-primary-container)] transition-opacity hover:opacity-90"
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );
