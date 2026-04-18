@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { LedgerAssistantMarkdown } from "@/components/LedgerAssistantMarkdown";
 import { LedgerBusyIndicator } from "@/components/LedgerBusyIndicator";
 import { useLedgerChat } from "@/hooks/useLedgerChat";
 
@@ -23,6 +24,19 @@ export default function LedgerApp() {
   const [draft, setDraft] = useState("");
   const [activeNav, setActiveNav] = useState<string>("narration");
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const transcriptRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = transcriptRef.current;
+    if (!el || messages.length === 0) return;
+
+    const last = messages[messages.length - 1];
+    const aiActive =
+      streaming || last?.role === "assistant" || last?.role === "tool";
+    if (!aiActive) return;
+
+    el.scrollTop = el.scrollHeight;
+  }, [messages, streaming, activeToolRuns]);
 
   useEffect(() => {
     if (!resetConfirmOpen) return;
@@ -149,7 +163,10 @@ export default function LedgerApp() {
                 Reset
               </button>
             </div>
-            <div className="ledger-scroll min-h-0 flex-1 space-y-6 overflow-y-auto pr-1">
+            <div
+              ref={transcriptRef}
+              className="ledger-scroll min-h-0 flex-1 space-y-6 overflow-y-auto pr-1"
+            >
               {messages.length === 0 ? (
                 <div className="space-y-3">
                   <p className="text-[0.65rem] font-semibold uppercase tracking-[0.15em] text-[var(--color-tertiary)]">
@@ -208,9 +225,7 @@ export default function LedgerApp() {
                       <p className="text-[0.65rem] font-semibold uppercase tracking-[0.15em] text-[var(--color-tertiary)]">
                         Dungeon Master
                       </p>
-                      <p className="max-w-3xl font-[family-name:var(--font-display)] text-base italic leading-relaxed text-[var(--color-on-surface)]">
-                        {m.text}
-                      </p>
+                      <LedgerAssistantMarkdown text={m.text} />
                     </div>
                   ),
                 )

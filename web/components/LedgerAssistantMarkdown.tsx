@@ -40,16 +40,38 @@ const components: Partial<Components> = {
     </blockquote>
   ),
   hr: () => <hr className="my-4 border-[var(--color-outline-variant)]" />,
-  a: ({ href, children }) => (
-    <a
-      href={href}
-      className="text-[var(--color-primary-soft)] underline decoration-[var(--color-outline-variant)] underline-offset-2 transition-colors hover:text-[var(--color-tertiary-soft)]"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      {children}
-    </a>
-  ),
+  a: ({ href, children }) => {
+    if (!href?.trim()) {
+      return <span className="text-[var(--color-muted)]">{children}</span>;
+    }
+    const raw = href.trim();
+    const lower = raw.toLowerCase();
+    const blocked =
+      lower.startsWith("javascript:") ||
+      lower.startsWith("vbscript:") ||
+      lower.startsWith("data:") ||
+      lower.startsWith("file:");
+    const allowed =
+      !blocked &&
+      (lower.startsWith("https://") ||
+        lower.startsWith("http://") ||
+        lower.startsWith("mailto:") ||
+        (raw.startsWith("/") && !raw.startsWith("//")));
+    if (!allowed) {
+      return <span className="text-[var(--color-muted)]">{children}</span>;
+    }
+    const external =
+      lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("mailto:");
+    return (
+      <a
+        href={raw}
+        className="text-[var(--color-primary-soft)] underline decoration-[var(--color-outline-variant)] underline-offset-2 transition-colors hover:text-[var(--color-tertiary-soft)]"
+        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      >
+        {children}
+      </a>
+    );
+  },
   code: ({ className, children, ...props }) => {
     const inline = !className;
     return inline ? (
