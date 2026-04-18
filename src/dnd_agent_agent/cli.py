@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 
 from dnd_agent_rag.paths import repo_root
 from dnd_agent_agent.agent_factory import build_agent
@@ -37,19 +37,33 @@ def _log_tools_from_messages(messages: list[BaseMessage]) -> None:
             log.info("%s", json.dumps({"event": "agent.tool", "tool": m.name}, ensure_ascii=False))
 
 
-def _print_ai_reply(messages: list[BaseMessage]) -> None:
+def assistant_reply_text(messages: list[BaseMessage]) -> str:
+    """Final assistant text for the latest turn (same selection rules as CLI stdout)."""
     for m in reversed(messages):
         if not isinstance(m, AIMessage):
             continue
         if m.tool_calls:
             continue
         if isinstance(m.content, str) and m.content.strip():
-            print(m.content.strip())
-            return
+            return m.content.strip()
         if m.content:
-            print(str(m.content).strip())
-            return
-    print("(No assistant text in last turn.)")
+            return str(m.content).strip()
+    return "(No assistant text in last turn.)"
+
+
+def tool_names_from_last_turn(messages: list[BaseMessage]) -> list[str]:
+    """ToolMessage names after the last HumanMessage (matches trace logging scope)."""
+    last_human_idx = -1
+    for i, m in enumerate(messages):
+        if isinstance(m, HumanMessage):
+            last_human_idx = i
+    if last_human_idx < 0:
+        return []
+    out: list[str] = []
+    for m in messages[last_human_idx + 1 :]:
+        if isinstance(m, ToolMessage) and getattr(m, "name", None):
+            out.append(str(m.name))
+    return out
 
 
 def run_turn(
@@ -60,7 +74,8 @@ def run_turn(
     verbose: bool,
     inject_state_slice: bool,
     state_store: GameStateStore,
-) -> None:
+) -> tuple[str, list[str]]:
+    """Run one DM turn (same as ``dm-chat``). Returns assistant text and tool names used."""
     inp, cfg = build_turn_input(
         text,
         thread_id=thread_id,
@@ -76,7 +91,9 @@ def run_turn(
     out = agent.invoke(inp, cfg)
     msgs = out.get("messages", [])
     _log_tools_from_messages(msgs)
-    _print_ai_reply(msgs)
+    reply = assistant_reply_text(msgs)
+    tools = tool_names_from_last_turn(msgs)
+    return reply, tools
 
 
 def _write_export(path: Path, state_store: GameStateStore, thread_id: str) -> None:
@@ -133,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
     agent = build_agent(state_store=state_store)
 
     if args.message:
-        run_turn(
+        reply, _tools = run_turn(
             agent,
             args.message,
             thread_id=thread_id,
@@ -141,6 +158,7 @@ def main(argv: list[str] | None = None) -> int:
             inject_state_slice=bool(args.inject_state_slice),
             state_store=state_store,
         )
+        print(reply)
         if args.export_state:
             _write_export(Path(args.export_state), state_store, thread_id)
         return 0
@@ -158,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.export_state:
                 _write_export(Path(args.export_state), state_store, thread_id)
             return 0
-        run_turn(
+        reply, _tools = run_turn(
             agent,
             line,
             thread_id=thread_id,
@@ -166,6 +184,7 @@ def main(argv: list[str] | None = None) -> int:
             inject_state_slice=bool(args.inject_state_slice),
             state_store=state_store,
         )
+        print(reply)
 
 
 if __name__ == "__main__":

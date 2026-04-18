@@ -5,11 +5,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { streamChat } from "@/lib/chatSse";
 import { getOrCreateThreadId } from "@/lib/threadId";
 
-export type ChatMessage = {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-};
+export type ChatMessage =
+  | { id: string; role: "user"; text: string }
+  | { id: string; role: "assistant"; text: string }
+  | { id: string; role: "tool"; toolName: string };
 
 function apiBase(): string {
   return (
@@ -66,7 +65,10 @@ export function useLedgerChat() {
                 const next = [...m];
                 const idx = next.findIndex((x) => x.id === asstId);
                 if (idx >= 0) {
-                  next[idx] = { ...next[idx], text: next[idx].text + ev.text };
+                  const cur = next[idx];
+                  if (cur.role === "assistant") {
+                    next[idx] = { ...cur, text: cur.text + ev.text };
+                  }
                 }
                 return next;
               });
@@ -79,6 +81,19 @@ export function useLedgerChat() {
                 });
               } else {
                 setActiveToolRuns((runs) => runs.filter((r) => r.toolCallId !== tcid));
+                const toolRowId = `tool:${tcid}`;
+                setMessages((m) => {
+                  const asstIdx = m.findIndex((x) => x.id === asstId);
+                  if (asstIdx < 0) return m;
+                  if (m.some((x) => x.id === toolRowId)) return m;
+                  const next = [...m];
+                  next.splice(asstIdx, 0, {
+                    id: toolRowId,
+                    role: "tool",
+                    toolName: ev.name,
+                  });
+                  return next;
+                });
               }
             } else if (ev.type === "error") {
               setError(ev.message);

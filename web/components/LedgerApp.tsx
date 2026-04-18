@@ -5,6 +5,12 @@ import { useState } from "react";
 import { LedgerBusyIndicator } from "@/components/LedgerBusyIndicator";
 import { useLedgerChat } from "@/hooks/useLedgerChat";
 
+function formatToolLabel(name: string): string {
+  const s = name.replace(/_/g, " ").trim();
+  if (!s) return name;
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 const NAV = [
   { id: "narration", label: "Narration" },
   { id: "tactics", label: "Tactics" },
@@ -32,8 +38,8 @@ export default function LedgerApp() {
   };
 
   return (
-    <div className="flex h-screen min-h-0 overflow-hidden bg-[var(--color-surface-lowest)] text-[var(--color-on-surface)]">
-      <aside className="flex h-full min-h-0 w-[220px] shrink-0 flex-col overflow-y-auto bg-[var(--color-surface-container-low)] px-4 py-6">
+    <div className="flex h-svh min-h-0 overflow-hidden bg-[var(--color-surface-lowest)] text-[var(--color-on-surface)]">
+      <aside className="flex w-[220px] shrink-0 flex-col bg-[var(--color-surface-container-low)] px-4 py-6">
         <h1 className="font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight text-[var(--color-on-surface)]">
           The Ledger
         </h1>
@@ -122,8 +128,8 @@ export default function LedgerApp() {
             </h2>
           </div>
 
-          <div className="glass-ledger flex min-h-0 flex-1 flex-col rounded-lg bg-[color-mix(in_srgb,var(--color-surface-container-high)_88%,transparent)] p-4 md:p-6">
-            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain pr-1 [scrollbar-gutter:stable]">
+          <div className="glass-ledger flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-[color-mix(in_srgb,var(--color-surface-container-high)_88%,transparent)] p-4 md:p-6">
+            <div className="ledger-scroll min-h-0 flex-1 space-y-6 overflow-y-auto pr-1">
               {messages.length === 0 ? (
                 <div className="space-y-3">
                   <p className="text-[0.65rem] font-semibold uppercase tracking-[0.15em] text-[var(--color-tertiary)]">
@@ -135,7 +141,7 @@ export default function LedgerApp() {
                     ticks like a metronome counting down to something hungry.
                   </p>
                   <p className="text-sm text-[var(--color-muted)]">
-                    Whisper your next move below to continue the tale.
+                    Enter your player stats to begin!
                   </p>
                 </div>
               ) : (
@@ -147,6 +153,17 @@ export default function LedgerApp() {
                           Valerius
                         </p>
                         <p className="mt-1 text-sm leading-relaxed">{m.text}</p>
+                      </div>
+                    </div>
+                  ) : m.role === "tool" ? (
+                    <div key={m.id} className="flex justify-start py-0.5" role="log" aria-label={`Tool used: ${m.toolName}`}>
+                      <div className="inline-flex max-w-full items-center gap-2 rounded-md border border-[color-mix(in_srgb,var(--color-outline-variant)_80%,transparent)] bg-[color-mix(in_srgb,var(--color-surface-container)_55%,transparent)] px-2.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+                        <span className="shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[var(--color-tertiary)]">
+                          Tool
+                        </span>
+                        <span className="truncate text-[0.75rem] text-[var(--color-on-surface)]">
+                          {formatToolLabel(m.toolName)}
+                        </span>
                       </div>
                     </div>
                   ) : (
@@ -165,7 +182,7 @@ export default function LedgerApp() {
             </div>
 
             {error ? (
-              <p className="mt-3 text-sm text-[var(--color-primary-soft)]" role="alert">
+              <p className="mt-3 shrink-0 text-sm text-[var(--color-primary-soft)]" role="alert">
                 {error}
               </p>
             ) : null}
