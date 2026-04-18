@@ -5,11 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { LedgerAssistantMarkdown } from "@/components/LedgerAssistantMarkdown";
 import { LedgerBusyIndicator } from "@/components/LedgerBusyIndicator";
 import { useLedgerChat } from "@/hooks/useLedgerChat";
-import {
-  LEDGER_TOOL_KIND_LABEL,
-  ledgerToolAriaLabel,
-  ledgerToolLineLabel,
-} from "@/lib/ledgerToolLabels";
+
+function formatToolLabel(name: string): string {
+  const s = name.replace(/_/g, " ").trim();
+  if (!s) return name;
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
 
 const NAV = [
   { id: "narration", label: "Narration" },
@@ -197,14 +198,18 @@ export default function LedgerApp() {
                       key={m.id}
                       className="flex justify-start py-0.5"
                       role="log"
-                      aria-label={ledgerToolAriaLabel(m.toolName, m.count)}
+                      aria-label={
+                        m.count > 1
+                          ? `Tool used: ${m.toolName}, ${m.count} times`
+                          : `Tool used: ${m.toolName}`
+                      }
                     >
-                      <div className="inline-flex max-w-full items-center gap-2 rounded-sm bg-[var(--color-surface-container-highest)] px-2.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] ring-1 ring-[var(--color-outline-variant)]">
-                        <span className="shrink-0 font-[family-name:var(--font-ui)] text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[var(--color-tertiary)]">
-                          {LEDGER_TOOL_KIND_LABEL}
+                      <div className="inline-flex max-w-full items-center gap-2 rounded-md border border-[color-mix(in_srgb,var(--color-outline-variant)_80%,transparent)] bg-[color-mix(in_srgb,var(--color-surface-container)_55%,transparent)] px-2.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+                        <span className="shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[var(--color-tertiary)]">
+                          Tool
                         </span>
-                        <span className="truncate font-[family-name:var(--font-ui)] text-[0.75rem] text-[var(--color-on-surface)]">
-                          {ledgerToolLineLabel(m.toolName, "complete")}
+                        <span className="truncate text-[0.75rem] text-[var(--color-on-surface)]">
+                          {formatToolLabel(m.toolName)}
                         </span>
                         {m.count > 1 ? (
                           <span
