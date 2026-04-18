@@ -43,7 +43,7 @@ export function LedgerBusyIndicator({ activeToolRuns }: Props) {
           {toolLine ? (
             <>
               <span className="text-[var(--color-on-surface)]">{toolLine}</span>
-              <span> — the ledger waits on unseen workings.</span>
+              <span> — Mythica waits on unseen workings.</span>
             </>
           ) : (
             "The Dungeon Master gathers the next passage…"

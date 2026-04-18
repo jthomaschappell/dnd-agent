@@ -7,7 +7,7 @@ Complete [HUMAN_SETUP_corpus-browser.md](HUMAN_SETUP_corpus-browser.md) first. R
 - Open [http://localhost:3000](http://localhost:3000) and select **Corpus** in the sidebar.
 - **Expect:** Main area shows a **Browse** column, a glass **reader** panel, and on wide viewports (`lg`+) a **Quick reference** rail. Header shows **Library** (on `md`+), a **Search the library…** field, **Narration | Corpus** links, and the existing chrome icons.
 - Select **Narration** again.
-- **Expect:** **Current location** / **Phandalin Fields** and the chat composer return; corpus search field is not shown.
+- **Expect:** **Current location** / **Phandalin Mountains** and the chat composer return; corpus search field is not shown.
 
 ## 2. Browse and open files
 

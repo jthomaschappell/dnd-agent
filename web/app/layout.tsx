@@ -15,8 +15,8 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "The Ledger",
-  description: "Alchemist's Ledger — D&D 5e DM session",
+  title: "Mythica",
+  description: "Mythica — D&D 5e DM session",
 };
 
 export default function RootLayout({

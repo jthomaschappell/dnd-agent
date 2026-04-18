@@ -100,7 +100,7 @@ export default function LedgerApp() {
     <div className="flex h-svh min-h-0 overflow-hidden bg-[var(--color-surface-lowest)] text-[var(--color-on-surface)]">
       <aside className="flex w-[220px] shrink-0 flex-col bg-[var(--color-surface-container-low)] px-4 py-6">
         <h1 className="font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight text-[var(--color-on-surface)]">
-          The Ledger
+          Mythica
         </h1>
         <p className="mt-2 text-sm text-[var(--color-tertiary)]">Shadow Over Phandalin</p>
         <p className="text-xs text-[var(--color-muted)]">Session 24: The Ritual</p>
@@ -153,9 +153,9 @@ export default function LedgerApp() {
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--color-surface-lowest)]">
         {activeNav === "narration" ? (
           <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
-            <div className="absolute inset-0 scale-[1.08] bg-[url('/ledger-chat-backdrop.jpg')] bg-cover bg-center opacity-[0.24] saturate-[0.75] contrast-[1.05]" />
-            <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--color-surface-lowest)_76%,transparent)]" />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_70%_at_50%_35%,transparent_0%,color-mix(in_srgb,var(--color-surface-lowest)_45%,transparent)_100%)]" />
+            <div className="absolute inset-0 scale-[1.08] bg-[url('/ledger-chat-backdrop.jpg')] bg-cover bg-center opacity-[0.38] saturate-[0.82] contrast-[1.06]" />
+            <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--color-surface-lowest)_62%,transparent)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_90%_75%_at_50%_32%,transparent_0%,color-mix(in_srgb,var(--color-surface-lowest)_32%,transparent)_100%)]" />
           </div>
         ) : null}
         {activeNav === "corpus" ? (
@@ -255,7 +255,7 @@ export default function LedgerApp() {
                   Current location
                 </p>
                 <h2 className="mt-1 max-w-3xl font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight md:text-4xl">
-                  Phandalin Fields
+                  Phandalin Mountains
                 </h2>
               </div>
 
