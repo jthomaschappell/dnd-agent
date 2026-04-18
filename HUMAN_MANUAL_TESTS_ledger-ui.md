@@ -24,22 +24,51 @@ curl -N -X POST http://127.0.0.1:8765/v1/chat/stream \
 
 - **Expect:** Lines starting with `data: `, including at least one `"type":"token"` payload and a final `"type":"done"`.
 
-## 4. Ledger page
+## 4. Ledger page (layout and chrome)
 
 - Open `http://localhost:3000` with both servers running.
-- **Expect:** Dark “Alchemist’s Ledger” shell, sidebar “The Ledger”, location header, hero background, empty-state DM copy, composer placeholder.
+- **Expect:** Dark themed shell, left sidebar title **The Ledger**, subtitle “Shadow Over Phandalin”, faint hero background behind the main column, **Current location** label and **The Ossuary of Veils** heading, glass-style main panel with empty-state italic DM copy and “Whisper your next move below…” hint.
+- Resize the window above and below the `md` breakpoint (~768px).
+- **Expect:** Top row shows **Narration / Tactics / Bestiary / Grimoire** on wide viewports; on narrow widths those links hide from the header but remain in the sidebar.
 
-## 5. End-to-end chat in the UI
+## 5. Sidebar and navigation (visual only)
+
+- Click each sidebar item: Narration, Tactics, Bestiary, Grimoire.
+- **Expect:** Active item shows stronger background and a vertical accent bar on the right; `aria-current="page"` applies to the active button.
+- On a wide viewport, click the same labels in the **header** nav.
+- **Expect:** Sidebar and header stay in sync (same item appears selected in both places).
+
+## 6. Composer behavior
+
+- With the page loaded and `dm-web` up, confirm the textarea placeholder **Whisper your next move…** and that **Send** (arrow) is disabled when the field is empty.
+- Type text, then press **Shift+Enter**.
+- **Expect:** A new line is inserted; the message is **not** sent.
+- Press **Enter** alone (no Shift) with non-empty text.
+- **Expect:** Message sends (same as clicking Send).
+
+## 7. End-to-end chat in the UI
 
 - Type a short message and send (button or Enter).
 - **Expect:** Your line appears as Valerius (right bubble); assistant text streams into the DM block; no permanent error banner on success.
 
-## 6. Session thread
+## 8. Streaming, busy indicator, and disabled state
+
+- Send a message that will produce a longer reply (or any message while the model is slow).
+- **Expect:** While the stream is in progress, a **gold-and-ember spinning ring** appears below the transcript with copy such as **The quill moves** / **The Dungeon Master gathers the next passage…**; the assistant bubble may stay empty until the first token; textarea and Send stay disabled until the stream finishes; then you can send again.
+- Send something that triggers tools (for example: *Roll 1d20+3 for me using the dice tool* or a question that needs **query_rules** / **web_search**).
+- **Expect:** The same busy row switches to **Working a rite** and lists the tool name(s) while tools run, then returns to narration when the model answers.
+
+## 9. Session thread
 
 - Send two messages in a row.
 - **Expect:** Conversation continues in the same session (checkpointer thread id stored in `sessionStorage` under `ledger-thread-id`).
 
-## 7. Error handling
+## 10. Error handling
 
 - Stop `dm-web`, try to send from the UI.
-- **Expect:** A readable error message near the composer (network / HTTP failure).
+- **Expect:** A readable error message near the composer (`role="alert"`) describing the failure (network / HTTP).
+
+## 11. Decorative controls (no backend yet)
+
+- **Roll Initiative**, **Quick Notes**, bottom-right **Quick action** (⚡), and the two lower cards (**Roll Initiative** / **Spawn Encounter**) are present for layout only.
+- **Expect:** Clicking them does not break the page; chat still works afterward.

@@ -1,7 +1,8 @@
 # D&D Dungeon Master Agent — Demo Script
+
 ## Live Demo Walkthrough (Human-Read)
 
-**Format:** One presenter reads the DM/narrator lines aloud. A second person (or the same presenter) reads the Player lines. Tool call outputs appear on-screen as the agent "thinks."
+**Format:** One presenter reads the DM/narrator lines aloud. A second person (or the same presenter) reads the Player lines. Tool call outputs appear on-screen  the agent "thinks."
 
 **Estimated runtime:** 8–10 minutes
 
@@ -16,9 +17,11 @@
 ### SCENE 1 — Setting the Scene (RAG in action)
 
 **[PLAYER types:]**
+
 > "We enter the old dungeon. I want to investigate the room."
 
 **[Screen shows agent thinking — RAG query fires:]**
+
 ```
 → query_rules("investigation check dungeon passive perception")
   Retrieved: SRD chunk — "Investigation vs. Perception: Investigation is used when...
@@ -26,6 +29,7 @@
 ```
 
 **[DM responds:]**
+
 > "The torchlight flickers as you step into the chamber. Stone sarcophagi line the walls, their lids carved with the faces of forgotten kings. Roll Investigation if you want to actively search — or tell me what you're looking for."
 
 ---
@@ -33,9 +37,11 @@
 ### SCENE 2 — Skill Check (Calculator + Dice tools)
 
 **[PLAYER types:]**
+
 > "I roll d20 with INT modifier +2" 
 
 **[Screen shows agent thinking:]**
+
 ```
 → roll_dice() # rolls the d20 with +2
   Result: 14 # on die
@@ -45,6 +51,7 @@
 ```
 
 **[DM responds:]**
+
 > "16 — sharp eyes. Behind the third sarcophagus, you spot a faint outline in the dust: a trap door, barely wider than your shoulders. It hasn't been opened in years."
 
 ---
@@ -52,15 +59,19 @@
 ### SCENE 3 — Combat Begins (Dice + State tools)
 
 **[PLAYER types:]**
+
 > "I kick open the trap door and drop in. What's down there?"
 
 **[DM responds:]**
+
 > "You land hard on a dirt floor. A pair of glowing yellow eyes snap open in the darkness. A goblin scrambles to its feet — small, quick, and furious. Roll for initiative."
 
 **[PLAYER types:]**
+
 > "Initiative! I roll a 12. My DEX modifier is +3."
 
 **[Screen shows agent thinking:]**
+
 ```
 → roll_dice(20, 1)
   Result: { rolls: [7], total: 7 }
@@ -74,9 +85,11 @@
 ```
 
 **[DM responds:]**
+
 > "You move first. The goblin lunges for a rusty blade on the floor, but you're already raising your weapon. It's your turn — what do you do?"
 
 **[Presenter notes to audience:]**
+
 > "Every number you just saw — the goblin's initiative, its HP, its AC — came from tool calls and state writes. The agent never invented any of it."
 
 ---
@@ -84,9 +97,11 @@
 ### SCENE 4 — Attack Resolution (Full combat loop)
 
 **[PLAYER types:]**
+
 > "I attack the goblin with my longsword. I rolled an 18 to hit."
 
 **[Screen shows agent thinking:]**
+
 ```
 → get_game_state()
   { enemy: { name: "Goblin", hp: 7, ac: 15 }, player: { attack_bonus: 5, damage_die: 8, damage_bonus: 3 } }
@@ -100,6 +115,7 @@
 ```
 
 **[DM responds:]**
+
 > "23 easily clears the goblin's guard. Your blade bites deep — 9 points of damage. The creature lets out a wet shriek and collapses. The room goes quiet. On its belt, you notice a small leather satchel. Could be the one the merchant mentioned."
 
 ---
@@ -107,9 +123,11 @@
 ### SCENE 5 — Rules Edge Case (Tavily web search)
 
 **[PLAYER types:]**
+
 > "Can I use my bonus action to hide after that attack? I have the Skulker feat."
 
 **[Screen shows agent thinking:]**
+
 ```
 → query_rules("Skulker feat bonus action hide")
   Retrieved: SRD chunk — "Hide action... bonus action... Cunning Action..."
@@ -120,9 +138,11 @@
 ```
 
 **[DM responds:]**
+
 > "Great question — and this one needed a Sage Advice check. Skulker lets you hide when you'd normally be blocked by light obscurement, but it doesn't grant you a bonus action to do so. You'd still need Cunning Action or another source for the bonus action. What you *can* do is use your full action to Hide if you want to set up a sneak attack next round."
 
 **[Presenter notes to audience:]**
+
 > "That ruling wasn't in our RAG corpus. The agent fell back to Tavily, pulled the Sage Advice clarification, and cited it in the response. A human DM would have had to remember that from a 2019 tweet."
 
 ---

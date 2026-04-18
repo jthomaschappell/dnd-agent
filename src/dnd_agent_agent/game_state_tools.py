@@ -50,7 +50,9 @@ def build_game_state_tools(store: GameStateStore) -> list[Any]:
         """Return the full game state as JSON (player, enemy, combat flags, story log).
 
         Call this before resolving attacks, damage, HP changes, or turn order so you
-        never guess HP, AC, or initiative.
+        never guess HP, AC, or initiative. During combat, after a player action resolves,
+        read state again and resolve NPC turns (same assistant message) before prompting
+        the player for their next action.
         """
         tid = thread_id_from_runtime(runtime)
         gs = store.get_or_create(tid)

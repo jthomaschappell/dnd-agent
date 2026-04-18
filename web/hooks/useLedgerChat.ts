@@ -18,10 +18,14 @@ function apiBase(): string {
   );
 }
 
+/** Active tool runs keyed by ``tool_call_id`` from the stream (or synthetic id from the server). */
+export type ActiveToolRun = { toolCallId: string; name: string };
+
 export function useLedgerChat() {
   const [threadId, setThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [streaming, setStreaming] = useState(false);
+  const [activeToolRuns, setActiveToolRuns] = useState<ActiveToolRun[]>([]);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -39,6 +43,7 @@ export function useLedgerChat() {
       if (!trimmed || !threadId || streaming) return;
 
       setError(null);
+      setActiveToolRuns([]);
       if (abortRef.current) abortRef.current.abort();
       abortRef.current = new AbortController();
 
@@ -65,6 +70,16 @@ export function useLedgerChat() {
                 }
                 return next;
               });
+            } else if (ev.type === "tool") {
+              const tcid = ev.tool_call_id || ev.name;
+              if (ev.phase === "start") {
+                setActiveToolRuns((runs) => {
+                  if (runs.some((r) => r.toolCallId === tcid)) return runs;
+                  return [...runs, { toolCallId: tcid, name: ev.name }];
+                });
+              } else {
+                setActiveToolRuns((runs) => runs.filter((r) => r.toolCallId !== tcid));
+              }
             } else if (ev.type === "error") {
               setError(ev.message);
             }
@@ -75,10 +90,11 @@ export function useLedgerChat() {
         setError(e instanceof Error ? e.message : "Request failed");
       } finally {
         setStreaming(false);
+        setActiveToolRuns([]);
       }
     },
     [threadId, streaming],
   );
 
-  return { threadId, messages, streaming, error, send };
+  return { threadId, messages, streaming, activeToolRuns, error, send };
 }

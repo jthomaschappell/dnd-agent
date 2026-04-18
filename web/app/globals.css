@@ -89,3 +89,13 @@ body {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
+
+@keyframes ledger-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ledger-spin {
+  animation: ledger-spin 1.15s linear infinite;
+}

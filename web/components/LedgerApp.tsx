@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 
+import { LedgerBusyIndicator } from "@/components/LedgerBusyIndicator";
 import { useLedgerChat } from "@/hooks/useLedgerChat";
 
 const NAV = [
@@ -13,7 +13,7 @@ const NAV = [
 ] as const;
 
 export default function LedgerApp() {
-  const { threadId, messages, streaming, error, send } = useLedgerChat();
+  const { threadId, messages, streaming, activeToolRuns, error, send } = useLedgerChat();
   const [draft, setDraft] = useState("");
   const [activeNav, setActiveNav] = useState<string>("narration");
 
@@ -70,13 +70,6 @@ export default function LedgerApp() {
         <div className="mt-auto space-y-4 pt-8">
           <button
             type="button"
-            className="btn-primary-ledger relative flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-semibold"
-          >
-            <span aria-hidden>▶</span>
-            Roll Initiative
-          </button>
-          <button
-            type="button"
             className="flex w-full items-center gap-2 px-2 py-2 text-xs text-[var(--color-muted)] hover:text-[var(--color-on-surface)]"
           >
             <span aria-hidden>≡</span>
@@ -86,18 +79,6 @@ export default function LedgerApp() {
       </aside>
 
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-0 h-56 overflow-hidden relative">
-          <Image
-            src="/ledger-bg.png"
-            alt=""
-            fill
-            className="object-cover opacity-[0.35]"
-            priority
-            sizes="100vw"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[var(--color-surface-lowest)] via-transparent to-[var(--color-surface-lowest)]" />
-        </div>
-
         <header className="relative z-10 flex items-center justify-end gap-6 px-8 py-4">
           <nav className="hidden items-center gap-4 md:flex" aria-label="Top">
             {NAV.map((item) => (
@@ -174,12 +155,13 @@ export default function LedgerApp() {
                         Dungeon Master
                       </p>
                       <p className="max-w-3xl font-[family-name:var(--font-display)] text-base italic leading-relaxed text-[var(--color-on-surface)]">
-                        {m.text || (streaming ? "…" : "")}
+                        {m.text}
                       </p>
                     </div>
                   ),
                 )
               )}
+              {streaming ? <LedgerBusyIndicator activeToolRuns={activeToolRuns} /> : null}
             </div>
 
             {error ? (

@@ -63,6 +63,24 @@ def _final_assistant_text(messages: list[BaseMessage]) -> str:
     return ""
 
 
+def _tool_call_starts_from_ai(msg: AIMessage | AIMessageChunk) -> list[tuple[str, str]]:
+    """Return ``(call_id, tool_name)`` pairs to announce as tool runs start."""
+    tcs = getattr(msg, "tool_calls", None) or []
+    out: list[tuple[str, str]] = []
+    for tc in tcs:
+        if isinstance(tc, dict):
+            name = tc.get("name")
+            tid = tc.get("id")
+        else:
+            name = getattr(tc, "name", None)
+            tid = getattr(tc, "id", None)
+        if not name or not isinstance(name, str):
+            continue
+        cid = tid if isinstance(tid, str) and tid.strip() else f"unnamed:{name}"
+        out.append((cid, name))
+    return out
+
+
 def _iter_stream_chunks(agent: Any, inp: dict[str, Any], cfg: dict[str, Any]) -> Iterator[Any]:
     yield from agent.stream(inp, cfg, stream_mode="messages")
 
@@ -90,14 +108,32 @@ def iter_chat_sse_events(
     cfg: dict[str, Any],
 ) -> Iterator[str]:
     emitted_any = False
+    announced_tool_ids: set[str] = set()
     try:
         for raw in _iter_stream_chunks(agent, inp, cfg):
             msg = _normalize_stream_event(raw)
             if msg is None:
                 continue
             if isinstance(msg, ToolMessage):
+                name = getattr(msg, "name", None) or "tool"
+                tcid = getattr(msg, "tool_call_id", "") or ""
+                yield sse_line(
+                    {"type": "tool", "phase": "end", "name": str(name), "tool_call_id": tcid}
+                )
                 continue
             if isinstance(msg, (AIMessage, AIMessageChunk)):
+                for call_id, tool_name in _tool_call_starts_from_ai(msg):
+                    if call_id in announced_tool_ids:
+                        continue
+                    announced_tool_ids.add(call_id)
+                    yield sse_line(
+                        {
+                            "type": "tool",
+                            "phase": "start",
+                            "name": tool_name,
+                            "tool_call_id": call_id,
+                        }
+                    )
                 delta = _message_text_delta(msg)
                 if delta:
                     emitted_any = True
