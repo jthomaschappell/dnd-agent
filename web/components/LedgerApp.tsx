@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { LedgerAssistantMarkdown } from "@/components/LedgerAssistantMarkdown";
 import { LedgerBusyIndicator } from "@/components/LedgerBusyIndicator";
+import { LedgerCorpusBrowser } from "@/components/LedgerCorpusBrowser";
 import { useLedgerChat } from "@/hooks/useLedgerChat";
 
 function formatToolLabel(name: string): string {
@@ -14,15 +15,14 @@ function formatToolLabel(name: string): string {
 
 const NAV = [
   { id: "narration", label: "Narration" },
-  { id: "tactics", label: "Tactics" },
-  { id: "bestiary", label: "Bestiary" },
-  { id: "grimoire", label: "Grimoire" },
+  { id: "corpus", label: "Corpus" },
 ] as const;
 
 export default function LedgerApp() {
   const { threadId, messages, streaming, activeToolRuns, error, send, reset } = useLedgerChat();
   const [draft, setDraft] = useState("");
   const [activeNav, setActiveNav] = useState<string>("narration");
+  const [corpusHubSearch, setCorpusHubSearch] = useState("");
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const transcriptRef = useRef<HTMLDivElement>(null);
 
@@ -109,161 +109,228 @@ export default function LedgerApp() {
       </aside>
 
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="relative z-10 flex shrink-0 items-center justify-end gap-6 px-8 py-4">
-          <nav className="hidden items-center gap-4 md:flex" aria-label="Top">
-            {NAV.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveNav(item.id)}
-                className={`text-sm font-medium ${
-                  activeNav === item.id
-                    ? "text-[var(--color-primary-soft)]"
-                    : "text-[var(--color-muted)] hover:text-[var(--color-on-surface)]"
-                }`}
+        {activeNav === "corpus" ? (
+          <header className="relative z-10 flex min-w-0 shrink-0 flex-col gap-3 px-6 py-4 md:flex-row md:items-center md:gap-4 md:px-8">
+            <div className="flex min-w-0 w-full items-center gap-3 md:flex-1 md:justify-center">
+              <span className="hidden shrink-0 font-[family-name:var(--font-display)] text-sm font-medium text-[var(--color-primary-soft)] md:inline">
+                Library
+              </span>
+              <input
+                type="search"
+                className="input-ledger min-w-0 flex-1 px-4 py-2.5 text-sm md:max-w-xl"
+                placeholder="Search the library…"
+                value={corpusHubSearch}
+                onChange={(e) => setCorpusHubSearch(e.target.value)}
+                aria-label="Filter documents in the current folder"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-4 md:shrink-0">
+              <nav className="flex items-center gap-4" aria-label="Top">
+                {NAV.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveNav(item.id);
+                      if (item.id !== "corpus") setCorpusHubSearch("");
+                    }}
+                    className={`text-sm font-medium ${
+                      activeNav === item.id
+                        ? "text-[var(--color-primary-soft)]"
+                        : "text-[var(--color-muted)] hover:text-[var(--color-on-surface)]"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </nav>
+              <div className="flex shrink-0 items-center gap-3 text-[var(--color-muted)]">
+                <span className="text-lg" aria-hidden>
+                  ⧉
+                </span>
+                <span className="text-lg" aria-hidden>
+                  ⚙
+                </span>
+                <span
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-surface-container-high)] text-xs"
+                  aria-label="Profile"
+                >
+                  VC
+                </span>
+              </div>
+            </div>
+          </header>
+        ) : (
+          <header className="relative z-10 flex shrink-0 items-center justify-end gap-6 px-8 py-4">
+            <nav className="hidden items-center gap-4 md:flex" aria-label="Top">
+              {NAV.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveNav(item.id);
+                    if (item.id !== "corpus") setCorpusHubSearch("");
+                  }}
+                  className={`text-sm font-medium ${
+                    activeNav === item.id
+                      ? "text-[var(--color-primary-soft)]"
+                      : "text-[var(--color-muted)] hover:text-[var(--color-on-surface)]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+            <div className="flex items-center gap-3 text-[var(--color-muted)]">
+              <span className="text-lg" aria-hidden>
+                ⧉
+              </span>
+              <span className="text-lg" aria-hidden>
+                ⚙
+              </span>
+              <span
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-surface-container-high)] text-xs"
+                aria-label="Profile"
               >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-          <div className="flex items-center gap-3 text-[var(--color-muted)]">
-            <span className="text-lg" aria-hidden>
-              ⧉
-            </span>
-            <span className="text-lg" aria-hidden>
-              ⚙
-            </span>
-            <span
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-surface-container-high)] text-xs"
-              aria-label="Profile"
-            >
-              VC
-            </span>
-          </div>
-        </header>
+                VC
+              </span>
+            </div>
+          </header>
+        )}
 
         <main className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-8 md:px-10">
-          <div className="mb-6 shrink-0">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-[var(--color-tertiary)]">
-              Current location
-            </p>
-            <h2 className="mt-1 max-w-3xl font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight md:text-4xl">
-              Phandalin Fields
-            </h2>
-          </div>
+          {activeNav === "narration" ? (
+            <>
+              <div className="mb-6 shrink-0">
+                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-[var(--color-tertiary)]">
+                  Current location
+                </p>
+                <h2 className="mt-1 max-w-3xl font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight md:text-4xl">
+                  Phandalin Fields
+                </h2>
+              </div>
 
-          <div className="glass-ledger flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-[color-mix(in_srgb,var(--color-surface-container-high)_88%,transparent)] p-4 md:p-6">
-            <div className="mb-3 flex shrink-0 items-center justify-end">
-              <button
-                type="button"
-                onClick={() => setResetConfirmOpen(true)}
-                className="rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--color-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--color-surface-container)_70%,transparent)] hover:text-[var(--color-on-surface)]"
-                aria-haspopup="dialog"
-              >
-                Reset
-              </button>
-            </div>
-            <div
-              ref={transcriptRef}
-              className="ledger-scroll min-h-0 flex-1 space-y-6 overflow-y-auto pr-1"
-            >
-              {messages.length === 0 ? (
-                <div className="space-y-3">
-                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.15em] text-[var(--color-tertiary)]">
-                    Dungeon Master
-                  </p>
-                  <p className="max-w-3xl font-[family-name:var(--font-display)] text-base italic leading-relaxed text-[var(--color-muted)]">
-                    You are at the edge of the wilds — open ground, weather on the air, and
-                    the story waiting for you to step in. I'm your Dungeon Master: I
-                    will describe the world and what happens when you tell me what you try to
-                    do.
-                  </p>
-                  <p className="text-sm text-[var(--color-muted)]">
-                    Enter your player stats to begin!
-                  </p>
+              <div className="glass-ledger flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-[color-mix(in_srgb,var(--color-surface-container-high)_88%,transparent)] p-4 md:p-6">
+                <div className="mb-3 flex shrink-0 items-center justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setResetConfirmOpen(true)}
+                    className="rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--color-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--color-surface-container)_70%,transparent)] hover:text-[var(--color-on-surface)]"
+                    aria-haspopup="dialog"
+                  >
+                    Reset
+                  </button>
                 </div>
-              ) : (
-                messages.map((m) =>
-                  m.role === "user" ? (
-                    <div key={m.id} className="flex justify-end">
-                      <div className="max-w-[min(100%,36rem)] rounded-lg bg-[var(--color-primary-container)] px-4 py-3 text-[var(--color-on-primary-container)] shadow-[0_12px_32px_rgba(142,22,22,0.1)]">
-                        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.15em] text-[var(--color-tertiary-soft)]">
-                          Valerius
-                        </p>
-                        <p className="mt-1 text-sm leading-relaxed">{m.text}</p>
-                      </div>
-                    </div>
-                  ) : m.role === "tool" ? (
-                    <div
-                      key={m.id}
-                      className="flex justify-start py-0.5"
-                      role="log"
-                      aria-label={
-                        m.count > 1
-                          ? `Tool used: ${m.toolName}, ${m.count} times`
-                          : `Tool used: ${m.toolName}`
-                      }
-                    >
-                      <div className="inline-flex max-w-full items-center gap-2 rounded-md border border-[color-mix(in_srgb,var(--color-outline-variant)_80%,transparent)] bg-[color-mix(in_srgb,var(--color-surface-container)_55%,transparent)] px-2.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-                        <span className="shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[var(--color-tertiary)]">
-                          Tool
-                        </span>
-                        <span className="truncate text-[0.75rem] text-[var(--color-on-surface)]">
-                          {formatToolLabel(m.toolName)}
-                        </span>
-                        {m.count > 1 ? (
-                          <span
-                            className="shrink-0 rounded bg-[color-mix(in_srgb,var(--color-tertiary)_18%,transparent)] px-1.5 py-0.5 text-[0.65rem] font-semibold tabular-nums text-[var(--color-tertiary)]"
-                            aria-hidden
-                          >
-                            ×{m.count}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : (
-                    <div key={m.id} className="space-y-2">
+                <div
+                  ref={transcriptRef}
+                  className="ledger-scroll min-h-0 flex-1 space-y-6 overflow-y-auto pr-1"
+                >
+                  {messages.length === 0 ? (
+                    <div className="space-y-3">
                       <p className="text-[0.65rem] font-semibold uppercase tracking-[0.15em] text-[var(--color-tertiary)]">
                         Dungeon Master
                       </p>
-                      <LedgerAssistantMarkdown text={m.text} />
+                      <p className="max-w-3xl font-[family-name:var(--font-display)] text-base italic leading-relaxed text-[var(--color-muted)]">
+                        You are at the edge of the wilds — open ground, weather on the air, and
+                        the story waiting for you to step in. I&apos;m your Dungeon Master: I
+                        will describe the world and what happens when you tell me what you try to
+                        do.
+                      </p>
+                      <p className="text-sm text-[var(--color-muted)]">
+                        Enter your player stats to begin!
+                      </p>
                     </div>
-                  ),
-                )
-              )}
-              {streaming ? <LedgerBusyIndicator activeToolRuns={activeToolRuns} /> : null}
-            </div>
+                  ) : (
+                    messages.map((m) =>
+                      m.role === "user" ? (
+                        <div key={m.id} className="flex justify-end">
+                          <div className="max-w-[min(100%,36rem)] rounded-lg bg-[var(--color-primary-container)] px-4 py-3 text-[var(--color-on-primary-container)] shadow-[0_12px_32px_rgba(142,22,22,0.1)]">
+                            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.15em] text-[var(--color-tertiary-soft)]">
+                              Valerius
+                            </p>
+                            <p className="mt-1 text-sm leading-relaxed">{m.text}</p>
+                          </div>
+                        </div>
+                      ) : m.role === "tool" ? (
+                        <div
+                          key={m.id}
+                          className="flex justify-start py-0.5"
+                          role="log"
+                          aria-label={
+                            m.count > 1
+                              ? `Tool used: ${m.toolName}${m.detail ? `, ${m.detail}` : ""}, ${m.count} times`
+                              : `Tool used: ${m.toolName}${m.detail ? `, ${m.detail}` : ""}`
+                          }
+                        >
+                          <div className="inline-flex max-w-full items-center gap-2 rounded-md border border-[color-mix(in_srgb,var(--color-outline-variant)_80%,transparent)] bg-[color-mix(in_srgb,var(--color-surface-container)_55%,transparent)] px-2.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+                            <span className="shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[var(--color-tertiary)]">
+                              Tool
+                            </span>
+                            <span className="min-w-0 truncate text-[0.75rem] text-[var(--color-on-surface)]">
+                              {formatToolLabel(m.toolName)}
+                              {m.detail ? (
+                                <span className="text-[var(--color-muted)]"> · {m.detail}</span>
+                              ) : null}
+                            </span>
+                            {m.count > 1 ? (
+                              <span
+                                className="shrink-0 rounded bg-[color-mix(in_srgb,var(--color-tertiary)_18%,transparent)] px-1.5 py-0.5 text-[0.65rem] font-semibold tabular-nums text-[var(--color-tertiary)]"
+                                aria-hidden
+                              >
+                                ×{m.count}
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                      ) : (
+                        <div key={m.id} className="space-y-2">
+                          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.15em] text-[var(--color-tertiary)]">
+                            Dungeon Master
+                          </p>
+                          <LedgerAssistantMarkdown text={m.text} />
+                        </div>
+                      ),
+                    )
+                  )}
+                  {streaming ? <LedgerBusyIndicator activeToolRuns={activeToolRuns} /> : null}
+                </div>
 
-            {error ? (
-              <p className="mt-3 shrink-0 text-sm text-[var(--color-primary-soft)]" role="alert">
-                {error}
-              </p>
-            ) : null}
+                {error ? (
+                  <p className="mt-3 shrink-0 text-sm text-[var(--color-primary-soft)]" role="alert">
+                    {error}
+                  </p>
+                ) : null}
 
-            <div className="mt-6 flex shrink-0 items-end gap-2 rounded-md">
-              <textarea
-                className="input-ledger min-h-[52px] flex-1 resize-none px-4 py-3 text-sm leading-relaxed placeholder:text-[var(--color-muted)]"
-                placeholder="Whisper your next move..."
-                rows={2}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={onKeyDown}
-                disabled={streaming || !threadId}
-                aria-label="Message to the Dungeon Master"
-              />
-              <button
-                type="button"
-                onClick={() => submit()}
-                disabled={streaming || !draft.trim() || !threadId}
-                className="btn-primary-ledger flex h-12 w-12 shrink-0 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-40"
-                aria-label="Send"
-              >
-                <span className="text-lg" aria-hidden>
-                  →
-                </span>
-              </button>
+                <div className="mt-6 flex shrink-0 items-end gap-2 rounded-md">
+                  <textarea
+                    className="input-ledger min-h-[52px] flex-1 resize-none px-4 py-3 text-sm leading-relaxed placeholder:text-[var(--color-muted)]"
+                    placeholder="Whisper your next move..."
+                    rows={2}
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={onKeyDown}
+                    disabled={streaming || !threadId}
+                    aria-label="Message to the Dungeon Master"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => submit()}
+                    disabled={streaming || !draft.trim() || !threadId}
+                    className="btn-primary-ledger flex h-12 w-12 shrink-0 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label="Send"
+                  >
+                    <span className="text-lg" aria-hidden>
+                      →
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col pt-1">
+              <LedgerCorpusBrowser hubFilter={corpusHubSearch} />
             </div>
-          </div>
+          )}
         </main>
 
         {resetConfirmOpen ? (

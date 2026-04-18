@@ -15,7 +15,12 @@ type Props = {
 export function LedgerBusyIndicator({ activeToolRuns }: Props) {
   const toolLine =
     activeToolRuns.length > 0
-      ? activeToolRuns.map((r) => formatToolLabel(r.name)).join(" · ")
+      ? activeToolRuns
+          .map((r) => {
+            const label = formatToolLabel(r.name);
+            return r.detail ? `${label} (${r.detail})` : label;
+          })
+          .join(" · ")
       : null;
 
   return (

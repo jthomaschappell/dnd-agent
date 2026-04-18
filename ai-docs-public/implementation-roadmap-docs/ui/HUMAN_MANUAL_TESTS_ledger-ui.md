@@ -1,6 +1,6 @@
 # Manual tests: Ledger UI + streaming API
 
-Run setup from [HUMAN_SETUP_ledger-ui.md](HUMAN_SETUP_ledger-ui.md) first (`dm-web` + `npm run dev` in `web/`).
+Run setup from [ai-docs-public/implementation-roadmap-docs/ui/HUMAN_SETUP_ledger-ui.md](ai-docs-public/implementation-roadmap-docs/ui/HUMAN_SETUP_ledger-ui.md) first (`dm-web` + `npm run dev` in `web/`). Corpus-only browsing is covered in [HUMAN_MANUAL_TESTS_corpus-browser.md](HUMAN_MANUAL_TESTS_corpus-browser.md).
 
 ## 1. API health
 
@@ -29,14 +29,14 @@ curl -N -X POST http://127.0.0.1:8765/v1/chat/stream \
 - Open `http://localhost:3000` with both servers running.
 - **Expect:** Dark themed shell, left sidebar title **The Ledger**, subtitle “Shadow Over Phandalin”, faint hero background behind the main column, **Current location** label and **Phandalin Fields** heading, glass-style main panel with empty-state italic DM copy and “Whisper your next move below…” hint.
 - Resize the window above and below the `md` breakpoint (~768px).
-- **Expect:** Top row shows **Narration / Tactics / Bestiary / Grimoire** on wide viewports; on narrow widths those links hide from the header but remain in the sidebar.
+- **Expect:** On **Narration**, the top row shows **Narration** and **Corpus** on wide viewports; on narrow widths those links hide from the header but remain in the sidebar. On **Corpus**, the header stays usable (search + nav) on narrow widths as well.
 
 ## 5. Sidebar and navigation (visual only)
 
-- Click each sidebar item: Narration, Tactics, Bestiary, Grimoire.
+- Click the sidebar items **Narration** and **Corpus** in turn.
 - **Expect:** Active item shows stronger background and a vertical accent bar on the right; `aria-current="page"` applies to the active button.
-- On a wide viewport, click the same labels in the **header** nav.
-- **Expect:** Sidebar and header stay in sync (same item appears selected in both places).
+- On a wide viewport, click the same labels in the **header** nav (when on **Narration**, use the compact header; **Corpus** shows nav in the second header row).
+- **Expect:** Sidebar and header stay in sync for the selected primary tab.
 
 ## 6. Composer behavior
 

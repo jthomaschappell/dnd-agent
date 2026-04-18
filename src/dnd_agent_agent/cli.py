@@ -53,16 +53,56 @@ def assistant_reply_text(messages: list[BaseMessage]) -> str:
 
 def tool_names_from_last_turn(messages: list[BaseMessage]) -> list[str]:
     """ToolMessage names after the last HumanMessage (matches trace logging scope)."""
+    return [str(x["name"]) for x in tool_invocations_from_last_turn(messages)]
+
+
+def _normalize_tool_call_args(raw: Any) -> dict[str, Any]:
+    if raw is None:
+        return {}
+    if isinstance(raw, dict):
+        return dict(raw)
+    if isinstance(raw, str):
+        try:
+            parsed = json.loads(raw)
+            return dict(parsed) if isinstance(parsed, dict) else {}
+        except json.JSONDecodeError:
+            return {}
+    return {}
+
+
+def tool_invocations_from_last_turn(messages: list[BaseMessage]) -> list[dict[str, Any]]:
+    """One entry per ``ToolMessage`` after the last ``HumanMessage``, with paired call args."""
     last_human_idx = -1
     for i, m in enumerate(messages):
         if isinstance(m, HumanMessage):
             last_human_idx = i
     if last_human_idx < 0:
         return []
-    out: list[str] = []
+
+    id_to_meta: dict[str, dict[str, Any]] = {}
+    out: list[dict[str, Any]] = []
+
     for m in messages[last_human_idx + 1 :]:
-        if isinstance(m, ToolMessage) and getattr(m, "name", None):
-            out.append(str(m.name))
+        if isinstance(m, AIMessage) and getattr(m, "tool_calls", None):
+            for tc in m.tool_calls or []:
+                if not isinstance(tc, dict):
+                    continue
+                tid = tc.get("id")
+                if not tid:
+                    continue
+                name = str(tc.get("name") or "tool")
+                raw_args = tc.get("args")
+                if raw_args is None:
+                    raw_args = tc.get("arguments")
+                id_to_meta[str(tid)] = {"name": name, "args": _normalize_tool_call_args(raw_args)}
+        elif isinstance(m, ToolMessage):
+            tid = str(m.tool_call_id)
+            meta = id_to_meta.get(tid)
+            name = str(getattr(m, "name", None) or (meta or {}).get("name") or "tool")
+            args = (meta or {}).get("args") if isinstance(meta, dict) else {}
+            if not isinstance(args, dict):
+                args = {}
+            out.append({"name": name, "args": args})
     return out
 
 
@@ -74,8 +114,8 @@ def run_turn(
     verbose: bool,
     inject_state_slice: bool,
     state_store: GameStateStore,
-) -> tuple[str, list[str]]:
-    """Run one DM turn (same as ``dm-chat``). Returns assistant text and tool names used."""
+) -> tuple[str, list[dict[str, Any]]]:
+    """Run one DM turn (same as ``dm-chat``). Returns assistant text and tool invocations (name + args)."""
     inp, cfg = build_turn_input(
         text,
         thread_id=thread_id,
@@ -92,8 +132,8 @@ def run_turn(
     msgs = out.get("messages", [])
     _log_tools_from_messages(msgs)
     reply = assistant_reply_text(msgs)
-    tools = tool_names_from_last_turn(msgs)
-    return reply, tools
+    invocations = tool_invocations_from_last_turn(msgs)
+    return reply, invocations
 
 
 def _write_export(path: Path, state_store: GameStateStore, thread_id: str) -> None:
@@ -150,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     agent = build_agent(state_store=state_store)
 
     if args.message:
-        reply, _tools = run_turn(
+        reply, _inv = run_turn(
             agent,
             args.message,
             thread_id=thread_id,
@@ -176,7 +216,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.export_state:
                 _write_export(Path(args.export_state), state_store, thread_id)
             return 0
-        reply, _tools = run_turn(
+        reply, _inv = run_turn(
             agent,
             line,
             thread_id=thread_id,

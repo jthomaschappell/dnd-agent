@@ -15,7 +15,7 @@ todos:
     content: Add fetch+ReadableStream SSE client hook and wire composer to Python API (env-based base URL)
     status: completed
   - id: human-docs
-    content: Add HUMAN_SETUP_ledger-ui.md and HUMAN_MANUAL_TESTS_ledger-ui.md; copy background asset to web/public if used
+    content: Add HUMAN_SETUP_ledger-ui.md and HUMAN_MANUAL_TESTS_ledger-ui.md under ai-docs-public/implementation-roadmap-docs/ui/; copy background asset to web/public if used
     status: completed
 isProject: false
 ---
@@ -83,8 +83,8 @@ Keep **shared turn logic** out of duplication: extract a small function from CLI
 
 - **Automated:** A few **unit tests** for the SSE frame parser in TS (if extracted) or Python JSON line serialization; optional **pytest** for a stub agent stream if wiring a fake iterator is cheap.
 - **Human docs (per your Plan Mode rule):**
-  - [`HUMAN_SETUP_ledger-ui.md`](HUMAN_SETUP_ledger-ui.md) — install Node deps, `python3 -m pip install -e ".[dev,web]"`, `.env` expectations (same keys as existing agent), ports, two-process startup, optional `NEXT_PUBLIC_DM_API_URL`.
-  - [`HUMAN_MANUAL_TESTS_ledger-ui.md`](HUMAN_MANUAL_TESTS_ledger-ui.md) — short manual QA: load page, send message, see streamed reply, refresh thread behavior, optional state endpoint smoke.
+  - [`HUMAN_SETUP_ledger-ui.md`](../../ai-docs-public/implementation-roadmap-docs/ui/HUMAN_SETUP_ledger-ui.md) — install Node deps, `python3 -m pip install -e ".[dev,web]"`, `.env` expectations (same keys as existing agent), ports, two-process startup, optional `NEXT_PUBLIC_DM_API_URL`.
+  - [`HUMAN_MANUAL_TESTS_ledger-ui.md`](../../ai-docs-public/implementation-roadmap-docs/ui/HUMAN_MANUAL_TESTS_ledger-ui.md) — short manual QA: load page, send message, see streamed reply, refresh thread behavior, optional state endpoint smoke.
 
 ## Out of scope (explicit)
 

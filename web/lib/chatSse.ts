@@ -2,7 +2,13 @@ export type StreamEvent =
   | { type: "token"; text: string }
   | { type: "done" }
   | { type: "error"; message: string }
-  | { type: "tool"; phase: "start" | "end"; name: string; tool_call_id?: string };
+  | {
+      type: "tool";
+      phase: "start" | "end";
+      name: string;
+      tool_call_id?: string;
+      args?: Record<string, unknown>;
+    };
 
 /** Split buffered SSE blocks on blank line delimiter. */
 export function splitSseBlocks(buffer: string): { blocks: string[]; rest: string } {

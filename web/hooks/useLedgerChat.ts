@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { streamChat } from "@/lib/chatSse";
+import { formatToolInvocationDetail } from "@/lib/formatToolInvocation";
 import { getOrCreateThreadId, resetStoredThreadId } from "@/lib/threadId";
 
 export type ChatMessage =
   | { id: string; role: "user"; text: string }
   | { id: string; role: "assistant"; text: string }
-  | { id: string; role: "tool"; toolName: string; count: number };
+  | { id: string; role: "tool"; toolName: string; count: number; detail?: string };
 
 function apiBase(): string {
   return (
@@ -18,7 +19,7 @@ function apiBase(): string {
 }
 
 /** Active tool runs keyed by ``tool_call_id`` from the stream (or synthetic id from the server). */
-export type ActiveToolRun = { toolCallId: string; name: string };
+export type ActiveToolRun = { toolCallId: string; name: string; detail?: string };
 
 export function useLedgerChat() {
   const [threadId, setThreadId] = useState<string | null>(null);
@@ -76,10 +77,11 @@ export function useLedgerChat() {
               });
             } else if (ev.type === "tool") {
               const tcid = ev.tool_call_id || ev.name;
+              const detail = formatToolInvocationDetail(ev.name, ev.args) || undefined;
               if (ev.phase === "start") {
                 setActiveToolRuns((runs) => {
                   if (runs.some((r) => r.toolCallId === tcid)) return runs;
-                  return [...runs, { toolCallId: tcid, name: ev.name }];
+                  return [...runs, { toolCallId: tcid, name: ev.name, detail }];
                 });
               } else {
                 setActiveToolRuns((runs) => runs.filter((r) => r.toolCallId !== tcid));
@@ -89,29 +91,24 @@ export function useLedgerChat() {
                   const asstIdx = m.findIndex((x) => x.id === asstId);
                   if (asstIdx < 0) return m;
                   const next = [...m];
-                  let mergeIdx = -1;
-                  for (let i = asstIdx - 1; i >= 0; i--) {
-                    const row = next[i];
-                    if (row.role !== "tool") break;
-                    if (row.toolName === ev.name) {
-                      mergeIdx = i;
-                      break;
-                    }
-                  }
-                  if (mergeIdx >= 0) {
-                    const row = next[mergeIdx];
-                    if (row.role === "tool") {
-                      next[mergeIdx] = { ...row, count: row.count + 1 };
-                    }
+                  const prev = asstIdx > 0 ? next[asstIdx - 1] : null;
+                  if (
+                    prev &&
+                    prev.role === "tool" &&
+                    prev.toolName === ev.name &&
+                    (prev.detail ?? "") === (detail ?? "")
+                  ) {
+                    next[asstIdx - 1] = { ...prev, count: prev.count + 1 };
                     return next;
                   }
-                  const batchId = `tool-batch:${asstId}:${ev.name}`;
+                  const batchId = `tool-batch:${asstId}:${tcid}`;
                   if (next.some((x) => x.id === batchId)) return m;
                   next.splice(asstIdx, 0, {
                     id: batchId,
                     role: "tool",
                     toolName: ev.name,
                     count: 1,
+                    ...(detail ? { detail } : {}),
                   });
                   return next;
                 });

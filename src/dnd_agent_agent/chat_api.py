@@ -43,12 +43,29 @@ def sse_line(obj: dict[str, Any]) -> str:
     return f"data: {json.dumps(obj, ensure_ascii=False)}\n\n"
 
 
-def iter_dm_chat_sse_events(reply: str, tools: list[str]) -> Iterator[str]:
+def iter_dm_chat_sse_events(reply: str, invocations: list[dict[str, Any]]) -> Iterator[str]:
     """SSE sequence matching what ``useLedgerChat`` expects (tool phases + token + done)."""
-    for i, name in enumerate(tools):
+    for i, inv in enumerate(invocations):
+        name = str(inv.get("name") or "tool")
         tcid = f"dm-chat:{i}:{name}"
-        yield sse_line({"type": "tool", "phase": "start", "name": name, "tool_call_id": tcid})
-        yield sse_line({"type": "tool", "phase": "end", "name": name, "tool_call_id": tcid})
+        args = inv.get("args")
+        start: dict[str, Any] = {
+            "type": "tool",
+            "phase": "start",
+            "name": name,
+            "tool_call_id": tcid,
+        }
+        end: dict[str, Any] = {
+            "type": "tool",
+            "phase": "end",
+            "name": name,
+            "tool_call_id": tcid,
+        }
+        if isinstance(args, dict) and args:
+            start["args"] = args
+            end["args"] = args
+        yield sse_line(start)
+        yield sse_line(end)
     if reply:
         yield sse_line({"type": "token", "text": reply})
     yield sse_line({"type": "done"})
@@ -101,7 +118,7 @@ def create_app(*, state_store: GameStateStore | None = None) -> FastAPI:
 
         def gen() -> Iterator[str]:
             try:
-                reply, tools = run_turn(
+                reply, invocations = run_turn(
                     get_agent(),
                     msg,
                     thread_id=tid,
@@ -109,7 +126,7 @@ def create_app(*, state_store: GameStateStore | None = None) -> FastAPI:
                     inject_state_slice=body.inject_state_slice,
                     state_store=store,
                 )
-                yield from iter_dm_chat_sse_events(reply, tools)
+                yield from iter_dm_chat_sse_events(reply, invocations)
             except Exception as e:
                 log.exception("chat turn failed")
                 yield sse_line({"type": "error", "message": str(e)})

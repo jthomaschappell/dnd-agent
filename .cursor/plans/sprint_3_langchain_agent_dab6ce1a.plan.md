@@ -1,6 +1,6 @@
 ---
 name: Sprint 3 LangChain agent
-overview: Add a new `dnd_agent_agent` package that wires `create_agent` + `InMemorySaver` to existing `retrieve()`, `calculator`, and `create_web_search_tool()`, with a versioned system prompt, OpenRouter-ready chat model config, structured trace logging, CLI entrypoint, deterministic unit tests using `GenericFakeChatModel`, and mandatory repo-root human docs HUMAN_SETUP_sprint-03-langchain-agent.md + HUMAN_MANUAL_TESTS_sprint-03-langchain-agent.md (feature slug per user rule).
+overview: Add a new `dnd_agent_agent` package that wires `create_agent` + `InMemorySaver` to existing `retrieve()`, `calculator`, and `create_web_search_tool()`, with a versioned system prompt, OpenRouter-ready chat model config, structured trace logging, CLI entrypoint, deterministic unit tests using `GenericFakeChatModel`, and mandatory human docs under ai-docs-public/implementation-roadmap-docs/sprint-03/ (HUMAN_SETUP_sprint-03-langchain-agent.md + HUMAN_MANUAL_TESTS_sprint-03-langchain-agent.md; feature slug per user rule).
 todos:
   - id: deps-agents
     content: Add langchain, langchain-openai, langgraph to pyproject.toml; reconcile langchain-core pins after pip resolution
@@ -24,7 +24,7 @@ todos:
     content: Add tests/test_agent_scenarios.py (GenericFakeChatModel) for scenarios a–d + tests/test_agent_prompt_sync.py
     status: completed
   - id: human-docs
-    content: "Mandatory: HUMAN_SETUP_sprint-03-langchain-agent.md + HUMAN_MANUAL_TESTS_sprint-03-langchain-agent.md (repo root); include tool-failure / sprint §5 in setup or manual doc"
+    content: "Mandatory: HUMAN_SETUP_sprint-03-langchain-agent.md + HUMAN_MANUAL_TESTS_sprint-03-langchain-agent.md under ai-docs-public/implementation-roadmap-docs/sprint-03/; include tool-failure / sprint §5 in setup or manual doc"
     status: completed
 isProject: false
 ---
@@ -58,9 +58,9 @@ flowchart LR
 
 ## Human-facing documentation (required for every planned feature)
 
-**Convention:** `{feature}` for this work is **`sprint-03-langchain-agent`**. Both files live at the **repository root** (same pattern as [`HUMAN_MANUAL_TESTS_sprint-02-tools.md`](HUMAN_MANUAL_TESTS_sprint-02-tools.md)).
+**Convention:** `{feature}` for this work is **`sprint-03-langchain-agent`**. Both files live under **`ai-docs-public/implementation-roadmap-docs/sprint-03/`** (same pattern as [`HUMAN_MANUAL_TESTS_sprint-02-tools.md`](../../ai-docs-public/implementation-roadmap-docs/sprint-02/HUMAN_MANUAL_TESTS_sprint-02-tools.md)).
 
-### [`HUMAN_SETUP_sprint-03-langchain-agent.md`](HUMAN_SETUP_sprint-03-langchain-agent.md)
+### [`HUMAN_SETUP_sprint-03-langchain-agent.md`](../../ai-docs-public/implementation-roadmap-docs/sprint-03/HUMAN_SETUP_sprint-03-langchain-agent.md)
 
 Must document everything a human must do that the AI cannot do for them:
 
@@ -71,11 +71,11 @@ Must document everything a human must do that the AI cannot do for them:
 - Any **OpenRouter** account navigation steps if a reader has no key yet (high level: sign in, create key, paste into `.env`).
 - Link to sprint tool-failure expectation (in-character errors): can be a subsection here or cross-link to the manual tests doc.
 
-### [`HUMAN_MANUAL_TESTS_sprint-03-langchain-agent.md`](HUMAN_MANUAL_TESTS_sprint-03-langchain-agent.md)
+### [`HUMAN_MANUAL_TESTS_sprint-03-langchain-agent.md`](../../ai-docs-public/implementation-roadmap-docs/sprint-03/HUMAN_MANUAL_TESTS_sprint-03-langchain-agent.md)
 
 Must list **manual** checks the human runs that the implementation is expected to pass:
 
-- All **four** checks from [sprint-03 §10](ai-docs-public/implementation-roadmap-docs/sprint-03/sprint-03-langchain-agent.md) (Blinded + `query_rules` in logs, arithmetic + `calculator`, off-corpus + `web_search` + citation style, two-turn continuity).
+- All **four** checks from [sprint-03 §10](../../ai-docs-public/implementation-roadmap-docs/sprint-03/sprint-03-langchain-agent.md) (Blinded + `query_rules` in logs, arithmetic + `calculator`, off-corpus + `web_search` + citation style, two-turn continuity).
 - How to run **`dm-chat`** (or chosen script name) and where to look for **tool trace logs**.
 - **Unit test** command for agent tests (no live API): `pytest tests/test_agent_scenarios.py tests/test_agent_prompt_sync.py -q` (adjust paths to match implementation).
 - Optional **`@pytest.mark.integration`** block: same env + index assumptions as other integration tests.
@@ -131,7 +131,7 @@ Capture/assert **tool names** from trace callback or by inspecting final message
 
 - Add **`[project.scripts]`** in [`pyproject.toml`](pyproject.toml), e.g. `dm-chat = "dnd_agent_agent.cli:main"`.
 - **Human docs** are specified in full in the section **Human-facing documentation (required for every planned feature)** above; implementation must **create** both markdown files at repo root (not only mention them in this plan).
-- Optional extra: a short sprint-local note under [`ai-docs-public/implementation-roadmap-docs/sprint-03/`](ai-docs-public/implementation-roadmap-docs/sprint-03/) only if duplicating failure-mode text would clutter the manual tests file — preference is to keep failure-mode guidance in **`HUMAN_MANUAL_TESTS_sprint-03-langchain-agent.md`** or **`HUMAN_SETUP_sprint-03-langchain-agent.md`** so humans have one place to look.
+- Optional extra: a short sprint-local note under [`ai-docs-public/implementation-roadmap-docs/sprint-03/`](../../ai-docs-public/implementation-roadmap-docs/sprint-03/) only if duplicating failure-mode text would clutter the manual tests file — preference is to keep failure-mode guidance in **`HUMAN_MANUAL_TESTS_sprint-03-langchain-agent.md`** or **`HUMAN_SETUP_sprint-03-langchain-agent.md`** so humans have one place to look.
 
 ## 6) Non-goals (this sprint)
 

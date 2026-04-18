@@ -45,7 +45,7 @@ Build the Chroma index so retrieval is non-empty:
 python -m dnd_agent_rag.cli rebuild
 ```
 
-Requires embedding credentials (`OPENROUTER_API_KEY` or `OPENAI_API_KEY`) per [HUMAN_SETUP.md](ai-docs-public/implementation-roadmap-docs/sprint-01/HUMAN_SETUP.md).
+Requires embedding credentials (`OPENROUTER_API_KEY` or `OPENAI_API_KEY`) per [HUMAN_SETUP.md](../sprint-01/HUMAN_SETUP.md).
 
 ## 3. Tool failures (player-facing vs logs)
 

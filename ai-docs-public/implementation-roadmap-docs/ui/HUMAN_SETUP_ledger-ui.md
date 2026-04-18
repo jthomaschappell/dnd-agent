@@ -7,7 +7,7 @@
 
 ## Environment
 
-- Keep using the repo root [`.env`](.env) as for `dm-chat` (e.g. `OPENROUTER_API_KEY` or `OPENAI_API_KEY` for the DM model, plus any RAG keys you already use).
+- Keep using the repo root [`.env`](../../../.env) as for `dm-chat` (e.g. `OPENROUTER_API_KEY` or `OPENAI_API_KEY` for the DM model, plus any RAG keys you already use).
 - Optional: `DM_WEB_PORT` (default `8765`), `DM_WEB_HOST` (default `127.0.0.1`), `DM_WEB_CORS_ORIGINS` (comma-separated; defaults include `http://localhost:3000` and `http://127.0.0.1:3000`).
 
 ## Install
