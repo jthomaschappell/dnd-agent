@@ -1,12 +1,7 @@
 "use client";
 
 import type { ActiveToolRun } from "@/hooks/useLedgerChat";
-
-function formatToolLabel(name: string): string {
-  const s = name.replace(/_/g, " ").trim();
-  if (!s) return name;
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
+import { ledgerToolLineLabel } from "@/lib/ledgerToolLabels";
 
 type Props = {
   activeToolRuns: ActiveToolRun[];
@@ -15,7 +10,7 @@ type Props = {
 export function LedgerBusyIndicator({ activeToolRuns }: Props) {
   const toolLine =
     activeToolRuns.length > 0
-      ? activeToolRuns.map((r) => formatToolLabel(r.name)).join(" · ")
+      ? activeToolRuns.map((r) => ledgerToolLineLabel(r.name, "active")).join(" · ")
       : null;
 
   return (

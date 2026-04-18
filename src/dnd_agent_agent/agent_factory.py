@@ -6,6 +6,7 @@ from langchain.agents import create_agent
 from langchain_core.language_models.chat_models import BaseChatModel
 from langgraph.checkpoint.memory import InMemorySaver
 
+from dnd_agent_agent.conversation_middleware import ToolCallConversationMiddleware
 from dnd_agent_agent.game_state import GameStateStore
 from dnd_agent_agent.game_state_tools import build_game_state_tools, lookup_spell, roll_dice
 from dnd_agent_agent.model_factory import build_chat_model
@@ -62,4 +63,5 @@ def build_agent(
         tools=t,
         system_prompt=prompt,
         checkpointer=cp,
+        middleware=(ToolCallConversationMiddleware(),),
     )

@@ -5,12 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { LedgerAssistantMarkdown } from "@/components/LedgerAssistantMarkdown";
 import { LedgerBusyIndicator } from "@/components/LedgerBusyIndicator";
 import { useLedgerChat } from "@/hooks/useLedgerChat";
-
-function formatToolLabel(name: string): string {
-  const s = name.replace(/_/g, " ").trim();
-  if (!s) return name;
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
+import {
+  LEDGER_TOOL_KIND_LABEL,
+  ledgerToolAriaLabel,
+  ledgerToolLineLabel,
+} from "@/lib/ledgerToolLabels";
 
 const NAV = [
   { id: "narration", label: "Narration" },
@@ -148,7 +147,7 @@ export default function LedgerApp() {
               Current location
             </p>
             <h2 className="mt-1 max-w-3xl font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight md:text-4xl">
-              The Ossuary of Veils
+              Phandalin Fields
             </h2>
           </div>
 
@@ -173,9 +172,10 @@ export default function LedgerApp() {
                     Dungeon Master
                   </p>
                   <p className="max-w-3xl font-[family-name:var(--font-display)] text-base italic leading-relaxed text-[var(--color-muted)]">
-                    The ossuary breathes — cold stone, snuffed candles, and a circle chalked
-                    thin as lies. Your torch paints ribs on the ceiling; somewhere, water
-                    ticks like a metronome counting down to something hungry.
+                    You are at the edge of the wilds — open ground, weather on the air, and
+                    the story waiting for you to step in. I'm your Dungeon Master: I
+                    will describe the world and what happens when you tell me what you try to
+                    do.
                   </p>
                   <p className="text-sm text-[var(--color-muted)]">
                     Enter your player stats to begin!
@@ -197,18 +197,14 @@ export default function LedgerApp() {
                       key={m.id}
                       className="flex justify-start py-0.5"
                       role="log"
-                      aria-label={
-                        m.count > 1
-                          ? `Tool used: ${m.toolName}, ${m.count} times`
-                          : `Tool used: ${m.toolName}`
-                      }
+                      aria-label={ledgerToolAriaLabel(m.toolName, m.count)}
                     >
-                      <div className="inline-flex max-w-full items-center gap-2 rounded-md border border-[color-mix(in_srgb,var(--color-outline-variant)_80%,transparent)] bg-[color-mix(in_srgb,var(--color-surface-container)_55%,transparent)] px-2.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-                        <span className="shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[var(--color-tertiary)]">
-                          Tool
+                      <div className="inline-flex max-w-full items-center gap-2 rounded-sm bg-[var(--color-surface-container-highest)] px-2.5 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] ring-1 ring-[var(--color-outline-variant)]">
+                        <span className="shrink-0 font-[family-name:var(--font-ui)] text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-[var(--color-tertiary)]">
+                          {LEDGER_TOOL_KIND_LABEL}
                         </span>
-                        <span className="truncate text-[0.75rem] text-[var(--color-on-surface)]">
-                          {formatToolLabel(m.toolName)}
+                        <span className="truncate font-[family-name:var(--font-ui)] text-[0.75rem] text-[var(--color-on-surface)]">
+                          {ledgerToolLineLabel(m.toolName, "complete")}
                         </span>
                         {m.count > 1 ? (
                           <span
@@ -263,44 +259,7 @@ export default function LedgerApp() {
               </button>
             </div>
           </div>
-
-          <div className="mt-6 grid shrink-0 gap-4 md:grid-cols-2">
-            <div className="flex gap-3 rounded-lg bg-[var(--color-surface-container-low)] p-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-[var(--color-primary)] text-sm text-[var(--color-on-primary-container)]">
-                ⚀
-              </div>
-              <div>
-                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">
-                  Tactical maneuver
-                </p>
-                <p className="mt-1 text-sm font-medium text-[var(--color-on-surface)]">
-                  Roll Initiative
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-3 rounded-lg bg-[var(--color-surface-container-low)] p-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-[var(--color-tertiary)] text-sm text-[var(--color-surface-lowest)]">
-                ☠
-              </div>
-              <div>
-                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">
-                  Combat engagement
-                </p>
-                <p className="mt-1 text-sm font-medium text-[var(--color-on-surface)]">
-                  Spawn Encounter
-                </p>
-              </div>
-            </div>
-          </div>
         </main>
-
-        <button
-          type="button"
-          className="fixed bottom-8 right-8 z-20 flex h-12 w-12 items-center justify-center rounded-md bg-[var(--color-primary)] text-xl text-[var(--color-on-primary-container)] shadow-[0_12px_32px_rgba(142,22,22,0.25)]"
-          aria-label="Quick action"
-        >
-          ⚡
-        </button>
 
         {resetConfirmOpen ? (
           <div
