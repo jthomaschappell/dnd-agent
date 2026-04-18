@@ -57,7 +57,7 @@ def build_chat_model(**kwargs: Any) -> ChatOpenAI:
     kw: dict[str, Any] = {
         "model": model,
         "api_key": api_key,
-        "temperature": float(os.environ.get("DM_AGENT_TEMPERATURE", "0.2")),
+        "temperature": float(os.environ.get("DM_AGENT_TEMPERATURE", "0.4")), # 0.2 less creative, 0.4 compromise
     }
     if base_url:
         kw["base_url"] = base_url
