@@ -58,12 +58,17 @@ def build_game_state_tools(store: GameStateStore) -> list[Any]:
 
     @tool
     def update_game_state(path: str, value: str, runtime: ToolRuntime) -> str:
-        """Update game state at a validated path. ``value`` must be JSON (string, number, boolean, object, array, or null).
+        """Update game state at a validated path. ``value`` is JSON when possible; if parsing fails, it is treated as a plain string.
 
-        Allowed paths include: player.name, player.hp, player.max_hp, player.ac, player.attack_bonus,
-        player.damage_die, player.damage_bonus, player.character_class, player.abilities (object or player.abilities.dex etc.),
+        Allowed paths include: player.name, player.hp, player.max_hp, player.ac, player.armor, player.weapon,
+        player.attack_bonus, player.damage_die, player.damage_bonus, player.character_class,
+        player.abilities (object or player.abilities.dex etc.),
         enemy (object or null), enemy.hp, …, combat_active, initiative_order, current_turn,
         story_log.append (value is a JSON string line to append).
+
+        initiative_order: value must be a JSON array of strings only—names matching
+        player.name and enemy.name from get_game_state, highest initiative first, e.g.
+        ["Robber", "Aldric Thornwood"]. No numbers or objects in the array.
 
         HP is clamped to 0..max_hp for the relevant combatant.
         """

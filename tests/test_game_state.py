@@ -25,6 +25,23 @@ def test_apply_update_unknown_path() -> None:
         apply_update("foo.bar", "1", gs)
 
 
+def test_apply_update_player_weapon_and_armor() -> None:
+    gs = GameState()
+    apply_update("player.weapon", "longsword", gs)
+    apply_update("player.armor", json.dumps("chain mail + shield"), gs)
+    assert gs.player.weapon == "longsword"
+    assert gs.player.armor == "chain mail + shield"
+
+
+def test_apply_update_plain_string_without_json_quotes() -> None:
+    """LLMs often pass names and notes without JSON string quoting."""
+    gs = GameState()
+    apply_update("player.name", "Aldric Thornwood", gs)
+    assert gs.player.name == "Aldric Thornwood"
+    apply_update("story_log.append", "The party enters the ruin.", gs)
+    assert gs.story_log == ["The party enters the ruin."]
+
+
 def test_story_log_append_and_cap() -> None:
     gs = GameState()
     apply_update("story_log.append", json.dumps("First scene."), gs)

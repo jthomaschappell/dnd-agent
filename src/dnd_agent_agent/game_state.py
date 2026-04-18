@@ -27,6 +27,8 @@ class Combatant:
 
     name: str = ""
     character_class: str = ""
+    armor: str = ""
+    weapon: str = ""
     hp: int = 0
     max_hp: int = 0
     ac: int = 10
@@ -99,6 +101,8 @@ def _combatant_to_jsonable(c: Combatant) -> dict[str, Any]:
     return {
         "name": c.name,
         "class": c.character_class,
+        "armor": c.armor,
+        "weapon": c.weapon,
         "hp": c.hp,
         "max_hp": c.max_hp,
         "ac": c.ac,
@@ -133,6 +137,8 @@ def _jsonable_to_combatant(d: dict[str, Any]) -> Combatant:
     return Combatant(
         name=str(d.get("name", "") or ""),
         character_class=str(d.get("class", d.get("character_class", "")) or ""),
+        armor=str(d.get("armor", "") or ""),
+        weapon=str(d.get("weapon", "") or ""),
         hp=_int_clamp_non_neg(d.get("hp"), 0),
         max_hp=_int_clamp_non_neg(d.get("max_hp"), 0),
         ac=int(d.get("ac", 10)) if isinstance(d.get("ac"), (int, float)) else 10,
@@ -174,8 +180,9 @@ def _parse_value(raw: str) -> Any:
         raise ToolException("value must be a non-empty string (JSON for non-scalars).")
     try:
         return json.loads(s)
-    except json.JSONDecodeError as e:
-        raise ToolException(f"value must be valid JSON: {e}") from e
+    except json.JSONDecodeError:
+        # Models often pass human-readable scalars without JSON quoting (e.g. names, notes).
+        return s
 
 
 def apply_update(path: str, value_raw: str, gs: GameState) -> None:
@@ -278,6 +285,8 @@ def _apply_combatant_path(c: Combatant, parts: list[str], val: Any, *, entity_la
         "name": ("name", str),
         "character_class": ("character_class", str),
         "class": ("character_class", str),
+        "armor": ("armor", str),
+        "weapon": ("weapon", str),
         "hp": ("hp", int),
         "max_hp": ("max_hp", int),
         "ac": ("ac", int),

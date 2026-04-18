@@ -28,18 +28,17 @@
 **[DM responds:]**
 > "The torchlight flickers as you step into the chamber. Stone sarcophagi line the walls, their lids carved with the faces of forgotten kings. Roll Investigation if you want to actively search — or tell me what you're looking for."
 
-**[Presenter notes to audience:]**
-> "Notice it pulled the distinction between Investigation and Perception from the SRD automatically. It didn't guess — it retrieved."
-
 ---
 
 ### SCENE 2 — Skill Check (Calculator + Dice tools)
 
 **[PLAYER types:]**
-> "I roll Investigation. I got a 14 on the die. My INT modifier is +2."
+> "I roll d20 with INT modifier +2" 
 
 **[Screen shows agent thinking:]**
 ```
+→ roll_dice() # rolls the d20 with +2
+  Result: 14 # on die
 → calculator("14 + 2")
   Result: 16
 → update_game_state("story_so_far", "Player rolled Investigation 16 in entry chamber")
