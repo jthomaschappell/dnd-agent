@@ -6,7 +6,7 @@ from dnd_agent_rag.paths import repo_root
 
 
 def default_system_prompt_path() -> Path:
-    return repo_root() / "prompts" / "dm_system_v1.md"
+    return repo_root() / "prompts" / "dm_system_v2.md"
 
 
 def load_system_prompt(path: Path | None = None) -> str:

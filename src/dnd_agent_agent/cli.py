@@ -1,17 +1,20 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import logging
 import sys
 import uuid
+from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 
 from dnd_agent_rag.paths import repo_root
 from dnd_agent_agent.agent_factory import build_agent
+from dnd_agent_agent.game_state import GameStateStore, compact_state_slice
 
 
 def _configure_logging(verbose: bool) -> None:
@@ -48,9 +51,22 @@ def _print_ai_reply(messages: list[BaseMessage]) -> None:
     print("(No assistant text in last turn.)")
 
 
-def run_turn(agent: Any, text: str, *, thread_id: str, verbose: bool) -> None:
+def run_turn(
+    agent: Any,
+    text: str,
+    *,
+    thread_id: str,
+    verbose: bool,
+    inject_state_slice: bool,
+    state_store: GameStateStore,
+) -> None:
     cfg = {"configurable": {"thread_id": thread_id}}
-    inp = {"messages": [HumanMessage(content=text)]}
+    messages: list[BaseMessage] = []
+    if inject_state_slice:
+        line = compact_state_slice(state_store.get_or_create(thread_id))
+        messages.append(SystemMessage(content=line))
+    messages.append(HumanMessage(content=text))
+    inp = {"messages": messages}
     log = logging.getLogger("dnd_agent_agent.trace")
 
     if verbose:
@@ -63,6 +79,11 @@ def run_turn(agent: Any, text: str, *, thread_id: str, verbose: bool) -> None:
     _print_ai_reply(msgs)
 
 
+def _write_export(path: Path, state_store: GameStateStore, thread_id: str) -> None:
+    payload = state_store.export_payload(thread_id)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     load_dotenv(repo_root() / ".env")
 
@@ -71,17 +92,57 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--thread-id",
         default=None,
-        help="Conversation thread id for memory (default: random per process).",
+        help="Conversation thread id for memory (default: random per process, or from --import-state).",
     )
     parser.add_argument("--verbose", "-v", action="store_true", help="Debug stream logging.")
+    parser.add_argument(
+        "--import-state",
+        metavar="FILE",
+        default=None,
+        help="Load game state JSON (thread_id + state) exported by --export-state.",
+    )
+    parser.add_argument(
+        "--export-state",
+        metavar="FILE",
+        default=None,
+        help="After the session (or the single --message), write game state JSON for manual resume.",
+    )
+    parser.add_argument(
+        "--inject-state-slice",
+        action="store_true",
+        help="Prepend a one-line combat summary as a system message each turn (redundancy with get_game_state).",
+    )
     args = parser.parse_args(argv)
 
     _configure_logging(bool(args.verbose))
-    thread_id = args.thread_id or str(uuid.uuid4())
-    agent = build_agent()
+
+    state_store = GameStateStore()
+    thread_id = args.thread_id
+
+    if args.import_state:
+        raw = Path(args.import_state).read_text(encoding="utf-8")
+        data = json.loads(raw)
+        imported_tid = state_store.import_payload(data)
+        if thread_id is None:
+            thread_id = imported_tid
+        elif thread_id != imported_tid:
+            state_store.replace(thread_id, copy.deepcopy(state_store.get_or_create(imported_tid)))
+    if thread_id is None:
+        thread_id = str(uuid.uuid4())
+
+    agent = build_agent(state_store=state_store)
 
     if args.message:
-        run_turn(agent, args.message, thread_id=thread_id, verbose=bool(args.verbose))
+        run_turn(
+            agent,
+            args.message,
+            thread_id=thread_id,
+            verbose=bool(args.verbose),
+            inject_state_slice=bool(args.inject_state_slice),
+            state_store=state_store,
+        )
+        if args.export_state:
+            _write_export(Path(args.export_state), state_store, thread_id)
         return 0
 
     print("dm-chat — type a message (empty line to quit). thread_id=", thread_id, file=sys.stderr)
@@ -90,10 +151,21 @@ def main(argv: list[str] | None = None) -> int:
             line = input("> ").strip()
         except (EOFError, KeyboardInterrupt):
             print(file=sys.stderr)
+            if args.export_state:
+                _write_export(Path(args.export_state), state_store, thread_id)
             return 0
         if not line:
+            if args.export_state:
+                _write_export(Path(args.export_state), state_store, thread_id)
             return 0
-        run_turn(agent, line, thread_id=thread_id, verbose=bool(args.verbose))
+        run_turn(
+            agent,
+            line,
+            thread_id=thread_id,
+            verbose=bool(args.verbose),
+            inject_state_slice=bool(args.inject_state_slice),
+            state_store=state_store,
+        )
 
 
 if __name__ == "__main__":
